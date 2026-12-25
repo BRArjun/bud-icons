@@ -35,7 +35,7 @@ You need Android 13 or later.
 - Set the equalizer in your earbuds' own app to flat, and turn off other equalizer apps.
 - No change in the sound? Tap **Try players only** in the equalizer, then pause and restart the music.
 
-**Tested so far:** on a Phone (3), the tile's Bluetooth switch, the battery reading, the equalizer coming on by itself and the widget's **EQ** button all work. Getting the picture automatically is new in 1.5 and was tried on emulators only. The rooted part hasn't been tried on a real phone yet.
+**Tested so far:** on a Phone (3), **Get the picture from my phone**, the tile's Bluetooth switch, the battery reading, the equalizer coming on by itself and the widget's **EQ** button all work. The offer for new earbuds was tried on emulators only. The rooted part hasn't been tried on a real phone yet.
 
 ## Remove
 
