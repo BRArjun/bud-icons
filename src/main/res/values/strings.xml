@@ -3,6 +3,9 @@
     <string name="app_name">Bud Icons</string>
     <string name="tile_name">Earbuds</string>
     <string name="module_description">Shows the icon you choose for each pair of earbuds in the Bluetooth tile and the media output chip.</string>
+    <string name="widget_name">Earbuds</string>
+    <string name="widget_description">Picture, battery and equalizer of your connected earbuds</string>
+    <string name="credits">Bud Icons is an independent project by BRArjun, written with help from Claude, Anthropic\'s AI. It isn\'t made, endorsed or supported by Nothing, OPPO, Google or anyone else named here.\n\nThe equalizer uses the engine that is built into Android, by the Android Open Source Project (Apache License 2.0).\n\nThe optional part for rooted phones is written for the Xposed API (© 2013 rovo89, Tungstwenty, Apache License 2.0) and works with LSPosed (GPL 3.0), a separate program.\n\nLearned from, with no code taken: Equalizer314 by bearinmindcat, Eigentone by Dragjon, NothingTweaks by RevealedSoulEven, Nothing2Something by Dr.Essence, and LineageOS.\n\nThe idea for the widget came from Ron Richards\' article on Nothing X at Android Faithful. The design is Bud Icons\' own.\n\nNothing, Nothing OS and Nothing X are names of Nothing Technology Limited. OPPO and Enco are names of OPPO. Android is a trademark of Google LLC. Pictures you add belong to whoever made them.\n\nThe full list is at github.com/BRArjun/bud-icons.</string>
     <string-array name="module_scope">
         <item>com.android.systemui</item>
         <item>com.android.settings</item>

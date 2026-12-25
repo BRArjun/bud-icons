@@ -175,6 +175,7 @@ public final class EqService extends Service {
             String address = shownFor;
             if (address != null) {
                 store.setOn(address, false);
+                BudWidget.refresh(this);
             }
             tell();
             poke(0);

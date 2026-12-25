@@ -8,6 +8,7 @@ This is an independent project. It isn't made, endorsed or supported by Nothing,
 
 - **Earbuds tile:** shows your picture, the earbuds' name and their battery. Tap it to switch Bluetooth, hold it for Device details.
 - **Equalizer:** drag the points to shape the sound. Each pair keeps its own curve, made to come on when that pair connects.
+- **Home screen widget:** shows the connected earbuds with their battery and equalizer curve. Tap **EQ** to switch the equalizer, tap the curve to change it.
 - **Rooted phones only:** with LSPosed, it is also meant to change the icon in the phone's own Bluetooth tile.
 
 ## Install
@@ -19,16 +20,18 @@ You need Android 13 or later.
 3. Tap your earbuds and choose a shape or a picture. To use the picture your phone already has, take a screenshot of the earbuds' Device details page and choose that.
 4. Tap **Add the Earbuds tile**, then drag it where you like in Quick Settings.
 5. For the sound, tap **EQ** next to your earbuds and drag the points.
+6. For the widget, tap **Add the widget**. Hold it on the home screen to make it bigger or smaller.
 
 ## Good to know
 
 - It's a second tile. Without root, the phone's own Bluetooth tile stays as it is.
 - Android shows the picture in the tile in shades of one colour.
 - The equalizer adds about 42 ms of delay, and boosting one part makes the rest quieter so it doesn't distort. Calls and some games aren't changed.
+- Android gives apps one battery level for the pair, not separate ones for left, right and case.
 - Set the equalizer in your earbuds' own app to flat, and turn off other equalizer apps.
 - No change in the sound? Tap **Try players only** in the equalizer, then pause and restart the music.
 
-**Tested so far:** the equalizer works on a Phone (3). The tile's Bluetooth switch, its battery reading, the equalizer coming on by itself and the rooted part haven't been confirmed on a real phone yet.
+**Tested so far:** the equalizer and the widget's **EQ** button work on a Phone (3). The tile's Bluetooth switch, the battery reading, the equalizer coming on by itself and the rooted part haven't been confirmed on a real phone yet.
 
 ## Remove
 

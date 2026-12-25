@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.budicons"
-    android:versionCode="4"
-    android:versionName="1.3">
+    android:versionCode="5"
+    android:versionName="1.4">
 
     <!-- Android lets an app switch Bluetooth only when it targets 32 or lower. -->
     <uses-sdk android:minSdkVersion="32" android:targetSdkVersion="32" />
@@ -68,15 +68,31 @@
             android:name=".EqService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
-        <!-- Exported because Android's Bluetooth app sends the first two. Only the system can send them. -->
+        <!-- Exported because Android's Bluetooth app sends all but the last. Only the system can send them. -->
         <receiver
-            android:name=".EqReceiver"
+            android:name=".BudsReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+                <action android:name="android.bluetooth.device.action.BATTERY_LEVEL_CHANGED" />
                 <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+                <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <!-- The home screen widget. -->
+        <receiver
+            android:name=".BudWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget" />
         </receiver>
 
         <!-- Used by the module only. Every other caller is refused, see IconProvider. -->

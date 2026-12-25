@@ -37,6 +37,9 @@ final class IconStore {
     private static final String ICON = "";
     private static final String COLOR = "_color";
     private static final String PHONE = "_phone";
+    /** The full-colour picture again, big enough for the widget. */
+    private static final String LARGE = "_large";
+    private static final int LARGE_SIZE = 432;
     private final Context context;
     private final SharedPreferences prefs;
 
@@ -90,11 +93,14 @@ final class IconStore {
             throw new IOException("I can't find two earbuds in this screenshot. It has to be the "
                     + "original, taken while Device details shows both");
         }
-        Bitmap color = parts.isEmpty() ? fromPicture(picture) : fit(Cutout.pair(parts));
-        if (color == null) {
+        Cutout.Pic found = parts.isEmpty() ? fromPicture(picture) : Cutout.pair(parts);
+        if (found == null) {
             throw new IOException("The picture is one flat colour, so there is no shape to use");
         }
+        Bitmap color = fit(found, SIZE);
         write(address, COLOR, color);
+        int longest = Math.max(found.w, found.h);
+        write(address, LARGE, fit(found, Math.max(SIZE, Math.min(LARGE_SIZE, longest))));
         write(address, ICON, shades(color));
         save(address, name, CUSTOM);
         return !parts.isEmpty();
@@ -124,7 +130,7 @@ final class IconStore {
         if (parts.isEmpty()) {
             return;
         }
-        write(address, PHONE, fit(Cutout.pair(parts)));
+        write(address, PHONE, fit(Cutout.pair(parts), SIZE));
         prefs.edit().putString("name." + address, name).commit();
         changed();
     }
@@ -165,11 +171,13 @@ final class IconStore {
         prefs.edit().putString("icon." + address, NONE).commit();
         file(address, ICON).delete();
         file(address, COLOR).delete();
+        file(address, LARGE).delete();
         changed();
     }
 
     private void changed() {
         context.getContentResolver().notifyChange(IconProvider.URI, null);
+        BudWidget.refresh(context);
     }
 
     /** The icon in one colour, for a tile that Android recolours, or null when there is none. */
@@ -195,6 +203,18 @@ final class IconStore {
         String icon = prefs.getString("icon." + address, null);
         return icon == null ? read(address, PHONE)
                 : CUSTOM.equals(icon) ? read(address, COLOR) : null;
+    }
+
+    /** The picture for the widget. One chosen before version 1.4 has only the small size. */
+    Bitmap large(String address) {
+        Bitmap large = CUSTOM.equals(prefs.getString("icon." + address, null))
+                ? read(address, LARGE) : null;
+        return large != null ? large : color(address);
+    }
+
+    /** The name these earbuds had when their icon was chosen, or null. */
+    String name(String address) {
+        return prefs.getString("name." + address, null);
     }
 
     /** Everything System UI needs: address, current name and icon of each pair that has one. */
@@ -245,9 +265,9 @@ final class IconStore {
     }
 
     /** Centred on a square, with the longer side filling it. */
-    private static Bitmap fit(Cutout.Pic pic) {
+    private static Bitmap fit(Cutout.Pic pic, int size) {
         Bitmap from = Bitmap.createBitmap(pic.px, pic.w, pic.h, Bitmap.Config.ARGB_8888);
-        float scale = (float) SIZE / Math.max(pic.w, pic.h);
+        float scale = (float) size / Math.max(pic.w, pic.h);
         float w = pic.w * scale;
         float h = pic.h * scale;
         // Halved step by step first, because one big reduction would leave a jagged edge.
@@ -255,9 +275,9 @@ final class IconStore {
             from = Bitmap.createScaledBitmap(
                     from, from.getWidth() / 2, Math.max(1, from.getHeight() / 2), true);
         }
-        Bitmap square = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        Bitmap square = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         new Canvas(square).drawBitmap(from, null,
-                new RectF((SIZE - w) / 2, (SIZE - h) / 2, (SIZE + w) / 2, (SIZE + h) / 2),
+                new RectF((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2),
                 new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
         return square;
     }
@@ -274,7 +294,7 @@ final class IconStore {
      * Any other picture. With a transparent background it keeps its own outline. A solid background
      * is removed, judged by the corners.
      */
-    static Bitmap fromPicture(Bitmap source) {
+    static Cutout.Pic fromPicture(Bitmap source) {
         Cutout.Pic pic = pic(source);
         int[] px = pic.px;
         int clear = 0;
@@ -298,7 +318,6 @@ final class IconStore {
                 px[i] = alpha << 24 | px[i] & 0xFFFFFF;
             }
         }
-        Cutout.Pic trimmed = Cutout.trim(pic);
-        return trimmed == null ? null : fit(trimmed);
+        return Cutout.trim(pic);
     }
 }

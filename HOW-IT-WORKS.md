@@ -1,6 +1,6 @@
 # How Bud Icons works
 
-For version 1.3. The [readme](README.md) has the short version.
+For version 1.4. The [readme](README.md) has the short version.
 
 ## The tile
 
@@ -22,6 +22,15 @@ Android has an equalizer engine built in, called `DynamicsProcessing`. Bud Icons
 - Games and apps that use a low-delay output are missed, and calls aren't changed.
 - An equalizer inside the earbuds adds to this one, so set that one to flat.
 
+## The widget
+
+- **No timer:** Android wakes the widget when earbuds connect, disconnect or report their battery, after a restart, and when you change something in the app. In between it does nothing.
+- **What it shows:** the connected pair. With none connected it keeps the last pair, faded, and says **Not connected** instead of an old battery level.
+- **Battery:** the ring and the number are the one level that Android gives. If there is none, the ring stays empty and the text says **Connected**.
+- **Sizes:** from one cell up. Small sizes leave out the curve, then the button and the text.
+- **Sharper picture:** version 1.4 also saves a larger copy of a picture for the widget. For one chosen before, choose it once more.
+- **EQ on a flat curve:** opens the equalizer, because switching on a flat curve changes nothing.
+
 ## Rooted phones
 
 The same app is also an LSPosed module that is meant to put your icon into the phone's own Bluetooth tile and the media output chip. It hasn't been tried on a rooted Phone (3). Don't unlock a phone just for this: that wipes it, and banking apps may stop working.
@@ -35,10 +44,10 @@ If the icon doesn't change, look for `BudIcons` in the LSPosed log. It says whic
 
 ## What was tested
 
-- **On a Phone (3):** the equalizer was tried and works.
-- **On emulators with Android 13 and 16, with a stand-in for Bluetooth:** the equalizer popup, its switch, reset and **Turn off**, one curve per device, and stopping by itself. The recorded sound matched the drawn curve within 0.3 dB on Android 13. On Android 16 only the total level could be measured, and it matched.
-- **On a computer, against Android 17's graphics code:** 45 checks of cutting the buds out of a real screenshot, the icons, and what a tap and a hold do.
-- **Not confirmed on a real phone:** the Bluetooth switch, the battery reading, the equalizer coming on by itself, particular music players, battery use, and the rooted part.
+- **On a Phone (3):** the equalizer and the widget's **EQ** button were tried and work.
+- **On emulators with Android 13 and 16, with a stand-in for Bluetooth:** the equalizer popup, its switch, reset and **Turn off**, one curve per device, and stopping by itself. The widget's sizes, its button, a battery change and a restart worked on both. Dark mode, resizing on a home screen and the update from 1.3 were tried on Android 13. The recorded sound matched the drawn curve within 0.3 dB on Android 13. On Android 16 only the total level could be measured, and it matched.
+- **On a computer, against Android 17's graphics code, for version 1.2:** 45 checks of cutting the buds out of a real screenshot, the icons, and what a tap and a hold do.
+- **Not confirmed on a real phone:** the Bluetooth switch, the battery reading, the rest of the widget, the equalizer coming on by itself, particular music players, battery use, and the rooted part.
 
 ## Build
 

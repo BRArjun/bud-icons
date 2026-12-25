@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.StatusBarManager;
+import android.appwidget.AppWidgetManager;
 import android.bluetooth.BluetoothDevice;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -33,6 +34,8 @@ import java.util.List;
 
 /** Lists the paired earbuds and lets you choose an icon for each. */
 public final class MainActivity extends Activity {
+    /** Set by the widget: the address of the pair whose equalizer to open. */
+    static final String OPEN_EQ = "app.budicons.EQ";
     private static final int PICK_PICTURE = 1;
     private IconStore store;
     private LinearLayout list;
@@ -54,6 +57,11 @@ public final class MainActivity extends Activity {
             }
         } else if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
             shared = getIntent().getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+        } else if (getIntent().getStringExtra(OPEN_EQ) != null) {
+            String name = Buds.nameOf(this, getIntent().getStringExtra(OPEN_EQ));
+            if (name != null) {
+                equalizer(getIntent().getStringExtra(OPEN_EQ), name);
+            }
         }
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -81,6 +89,12 @@ public final class MainActivity extends Activity {
             state.putString("eq", sheet.address());
             state.putString("eqName", sheet.name());
         }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        BudWidget.refresh(getApplicationContext());
     }
 
     @Override
@@ -145,6 +159,10 @@ public final class MainActivity extends Activity {
                 + "there in shades of one colour. Tap the tile to switch Bluetooth, hold it for "
                 + "Device details.", 14, 0.7f);
         button("Add the Earbuds tile", v -> addTile());
+        text("Home screen widget", 18, 1f);
+        text("Shows the connected earbuds with their battery and equalizer curve. Tap EQ there to "
+                + "switch the equalizer, tap the curve to change it.", 14, 0.7f);
+        button("Add the widget", v -> addWidget());
         text("Nothing's own Bluetooth tile", 18, 1f);
         long asked = IconProvider.lastAsked(this);
         text(asked == 0
@@ -153,6 +171,10 @@ public final class MainActivity extends Activity {
                 : "Linked. System UI last asked for your icons at "
                         + DateFormat.getTimeFormat(this).format(new Date(asked))
                         + ". Pictures show there in their own colours.", 14, 0.7f);
+        text("About", 18, 1f);
+        text("An independent app, not made or endorsed by Nothing or OPPO.", 14, 0.7f);
+        button("Credits", v -> new AlertDialog.Builder(this).setTitle("Credits")
+                .setMessage(R.string.credits).setPositiveButton("Close", null).show());
     }
 
     private void row(String address, String name) {
@@ -316,6 +338,15 @@ public final class MainActivity extends Activity {
         getSystemService(StatusBarManager.class).requestAddTileService(
                 new ComponentName(this, EarTileService.class), getString(R.string.tile_name),
                 Icon.createWithResource(this, R.drawable.bud_tips), getMainExecutor(), code -> {});
+    }
+
+    private void addWidget() {
+        AppWidgetManager manager = getSystemService(AppWidgetManager.class);
+        if (!manager.isRequestPinAppWidgetSupported() || !manager.requestPinAppWidget(
+                new ComponentName(this, BudWidget.class), null, null)) {
+            Toast.makeText(this, "Hold an empty spot on the home screen, tap Widgets and look for "
+                    + "Bud Icons", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void text(String words, int size, float alpha) {

@@ -36,6 +36,10 @@ No code from these projects is in Bud Icons.
 - **[LineageOS](https://github.com/LineageOS)** and the Android Open Source Project, Apache 2.0. Their public source shows how Android behaves.
 - **F. N. Fritsch, R. E. Carlson and J. Butland,** for the published maths behind the smooth line through the equalizer points.
 
+## The widget
+
+The idea came from [Widget of the Week: Nothing X](https://www.androidfaithful.com/widget-of-the-week-nothing-x/) by Ron Richards on Android Faithful, July 22, 2024. It shows the widget of Nothing X, whose design belongs to Nothing. Bud Icons' widget does a similar job with its own layout, which comes from its own equalizer screen. No picture, icon, text or code from the article or from Nothing X is in it.
+
 ## Names and pictures
 
 Nothing, Nothing OS, Phone (3) and Nothing X are names of Nothing Technology Limited. OPPO and Enco are names of OPPO. Android and Google are names of Google LLC. Other names belong to their owners too. They are used here only to say what the app works with.
