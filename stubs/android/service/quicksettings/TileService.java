@@ -1,5 +1,10 @@
+/*
+ * From Android. Copyright (C) The Android Open Source Project.
+ * Licensed under the Apache License, Version 2.0, see licenses/Apache-2.0.txt.
+ * Changed for Bud Icons: shortened to the parts it calls, for building only. The phone supplies
+ * the real class.
+ */
 package android.service.quicksettings;
-/** Compile-only copy of the public API. The phone's own class is used at run time. */
 public class TileService extends android.app.Service {
     public void onStartListening() {}
     public void onStopListening() {}
