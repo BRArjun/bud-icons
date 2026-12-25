@@ -44,10 +44,10 @@ If the icon doesn't change, look for `BudIcons` in the LSPosed log. It says whic
 
 ## What was tested
 
-- **On a Phone (3):** the equalizer and the widget's **EQ** button were tried and work.
+- **On a Phone (3):** the tile's Bluetooth switch, the battery reading, the equalizer, its coming on by itself when the earbuds connect, and the widget's **EQ** button were tried and work.
 - **On emulators with Android 13 and 16, with a stand-in for Bluetooth:** the equalizer popup, its switch, reset and **Turn off**, one curve per device, and stopping by itself. The widget's sizes, its button, a battery change and a restart worked on both. Dark mode, resizing on a home screen and the update from 1.3 were tried on Android 13. The recorded sound matched the drawn curve within 0.3 dB on Android 13. On Android 16 only the total level could be measured, and it matched.
 - **On a computer, against Android 17's graphics code, for version 1.2:** 45 checks of cutting the buds out of a real screenshot, the icons, and what a tap and a hold do.
-- **Not confirmed on a real phone:** the Bluetooth switch, the battery reading, the rest of the widget, the equalizer coming on by itself, particular music players, battery use, and the rooted part.
+- **Not confirmed on a real phone:** the rest of the widget, how closely the sound follows the drawn curve, particular music players, battery use, and the rooted part.
 
 ## Build
 
