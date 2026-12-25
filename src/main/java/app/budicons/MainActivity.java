@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     private String pickingName;
     /** A picture sent here with Share, until you say which earbuds it is for. */
     private Uri shared;
+    private EqSheet sheet;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -48,6 +49,9 @@ public final class MainActivity extends Activity {
         if (state != null) {
             pickingAddress = state.getString("address");
             pickingName = state.getString("name");
+            if (state.getString("eq") != null && Buds.allowed(this)) {
+                equalizer(state.getString("eq"), state.getString("eqName"));
+            }
         } else if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
             shared = getIntent().getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
         }
@@ -73,6 +77,19 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
         state.putString("address", pickingAddress);
         state.putString("name", pickingName);
+        if (sheet != null && sheet.isShowing()) {
+            state.putString("eq", sheet.address());
+            state.putString("eqName", sheet.name());
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sheet != null) {
+            sheet.setOnDismissListener(null);
+            sheet.dismiss();
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -111,7 +128,7 @@ public final class MainActivity extends Activity {
                     new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 0));
             return;
         }
-        text("Choose an icon for each pair", 22, 1f);
+        text("Icon and equalizer for each pair", 22, 1f);
         List<BluetoothDevice> paired = Buds.paired(this);
         if (paired.isEmpty()) {
             text("No paired earbuds found. Turn Bluetooth on, or pair them first.", 16, 0.7f);
@@ -119,6 +136,10 @@ public final class MainActivity extends Activity {
         for (BluetoothDevice device : paired) {
             row(device.getAddress(), Buds.name(device));
         }
+        text("Equalizer", 18, 1f);
+        text("Tap EQ next to a pair. Each pair keeps its own curve, and it comes on by itself when "
+                + "that pair connects. If the earbuds' own app has an equalizer, set that one to "
+                + "flat, because the two add up.", 14, 0.7f);
         text("Tile without root", 18, 1f);
         text("Adds a second tile with your icon, the name and the battery. Android shows a picture "
                 + "there in shades of one colour. Tap the tile to switch Bluetooth, hold it for "
@@ -145,9 +166,36 @@ public final class MainActivity extends Activity {
         label.setText(name + "\n" + (icon != null ? "Tap to change" : "Stock shape. Tap to choose"));
         label.setTextSize(16);
         label.setPadding(dp(16), 0, 0, 0);
-        row.addView(label);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(eqButton(address, name));
         row.setOnClickListener(v -> choose(address, name));
         list.addView(row);
+    }
+
+    /** Filled while the equalizer is on for this pair. */
+    private TextView eqButton(String address, String name) {
+        boolean on = new EqStore(this).on(address);
+        TextView view = new TextView(this);
+        view.setText("EQ");
+        view.setTextSize(14);
+        view.setGravity(Gravity.CENTER);
+        view.setTextColor(on ? 0xFF111111 : Color.WHITE);
+        view.setContentDescription("Equalizer for " + name + (on ? ", on" : ", off"));
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(24));
+        pill.setColor(on ? Color.WHITE : Color.TRANSPARENT);
+        pill.setStroke(dp(1), on ? Color.WHITE : 0x66FFFFFF);
+        view.setBackground(pill);
+        view.setMinWidth(dp(64));
+        view.setMinHeight(dp(48));
+        view.setOnClickListener(v -> equalizer(address, name));
+        return view;
+    }
+
+    private void equalizer(String address, String name) {
+        sheet = new EqSheet(this, address, name);
+        sheet.setOnDismissListener(d -> show());
+        sheet.show();
     }
 
     /** The icon as an active tile shows it: dark on a light circle. */
