@@ -38,3 +38,4 @@ Uninstall Bud Icons. If you use it with root, turn the module off in LSPosed fir
 
 - [How it works](HOW-IT-WORKS.md): the details, the rooted setup, what was tested and how to build it.
 - [Credits](CREDITS.md): whose work this builds on.
+- [Licence](LICENSE): Apache 2.0, © 2026 BRArjun. A few files used only for building belong to others, see the credits.

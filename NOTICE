@@ -1,0 +1,10 @@
+Bud Icons
+Copyright 2026 BRArjun (https://github.com/BRArjun)
+
+Licensed under the Apache License, Version 2.0, see LICENSE.
+
+The files in stubs/ are shortened from other people's work and stay under
+their own copyright:
+- stubs/de: Xposed API, Copyright 2013 rovo89, Tungstwenty, Apache License 2.0
+- stubs/android: Android, Copyright (C) The Android Open Source Project,
+  Apache License 2.0

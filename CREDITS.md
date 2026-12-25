@@ -4,6 +4,8 @@ Bud Icons is an independent project by [BRArjun](https://github.com/BRArjun), wr
 
 It isn't made, endorsed or supported by any company or person named here, and nobody listed here has a partnership with it or gave it special permission.
 
+Bud Icons' own code is © 2026 BRArjun, under the [Apache License 2.0](LICENSE). That licence doesn't cover the other people's work, names or pictures below.
+
 ## Used in this repository
 
 | What | By | Licence | How it's used |
