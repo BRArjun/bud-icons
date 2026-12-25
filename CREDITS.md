@@ -10,8 +10,8 @@ Bud Icons' own code is © 2026 BRArjun, under the [Apache License 2.0](LICENSE).
 
 | What | By | Licence | How it's used |
 |---|---|---|---|
-| [Xposed API](https://github.com/rovo89/XposedBridge) | © 2013 rovo89, Tungstwenty | [Apache 2.0](licenses/Apache-2.0.txt) | The files in `stubs/de` are shortened versions of its classes. They are needed to build the app and aren't inside it |
-| [Android](https://source.android.com) | © The Android Open Source Project | [Apache 2.0](licenses/Apache-2.0.txt) | The files in `stubs/android` are shortened versions of its classes, for building only. The equalizer engine is Android's own, already on the phone |
+| [Xposed API](https://github.com/rovo89/XposedBridge) | © 2013 rovo89, Tungstwenty | [Apache 2.0](LICENSE) | The files in `stubs/de` are shortened versions of its classes. They are needed to build the app and aren't inside it |
+| [Android](https://source.android.com) | © The Android Open Source Project | [Apache 2.0](LICENSE) | The files in `stubs/android` are shortened versions of its classes, for building only. The equalizer engine is Android's own, already on the phone |
 
 ## Tools that build it
 

@@ -1,6 +1,6 @@
 /*
  * From Android. Copyright (C) The Android Open Source Project.
- * Licensed under the Apache License, Version 2.0, see licenses/Apache-2.0.txt.
+ * Licensed under the Apache License, Version 2.0, see LICENSE.
  * Changed for Bud Icons: shortened to the parts it calls, for building only. The phone supplies
  * the real class.
  */

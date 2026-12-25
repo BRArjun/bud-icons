@@ -1,6 +1,6 @@
 /*
  * From the Xposed API, version 82. Copyright 2013 rovo89, Tungstwenty.
- * Licensed under the Apache License, Version 2.0, see licenses/Apache-2.0.txt.
+ * Licensed under the Apache License, Version 2.0, see LICENSE.
  * Changed for Bud Icons: shortened to the parts it calls, for building only. LSPosed supplies the
  * real classes on the phone.
  */
