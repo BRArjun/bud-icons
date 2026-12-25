@@ -25,6 +25,7 @@ import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,6 +38,7 @@ public final class MainActivity extends Activity {
     /** Set by the widget: the address of the pair whose equalizer to open. */
     static final String OPEN_EQ = "app.budicons.EQ";
     private static final int PICK_PICTURE = 1;
+    private static final int GET_PICTURE = 2;
     private IconStore store;
     private LinearLayout list;
     private String pickingAddress;
@@ -150,6 +152,7 @@ public final class MainActivity extends Activity {
         for (BluetoothDevice device : paired) {
             row(device.getAddress(), Buds.name(device));
         }
+        newPairs();
         text("Equalizer", 18, 1f);
         text("Tap EQ next to a pair. Each pair keeps its own curve, and it comes on by itself when "
                 + "that pair connects. If the earbuds' own app has an equalizer, set that one to "
@@ -175,6 +178,31 @@ public final class MainActivity extends Activity {
         text("An independent app, not made or endorsed by Nothing or OPPO.", 14, 0.7f);
         button("Credits", v -> new AlertDialog.Builder(this).setTitle("Credits")
                 .setMessage(R.string.credits).setPositiveButton("Close", null).show());
+    }
+
+    /** The switch that lets Bud Icons offer to get the picture of earbuds it hasn't seen. */
+    private void newPairs() {
+        text("Pictures for new earbuds", 18, 1f);
+        boolean on = NewPairs.on(this);
+        text("When earbuds without a picture connect, Bud Icons sends you one notification. Tap it "
+                + "and say yes to Android, and the app gets the picture by itself. For this it "
+                + "needs to send notifications.", 14, 0.7f);
+        Switch offer = new Switch(this);
+        offer.setText("Offer to get the picture");
+        offer.setTextSize(16);
+        offer.setMinHeight(dp(48));
+        offer.setChecked(on);
+        offer.setOnCheckedChangeListener((v, now) -> {
+            NewPairs.setOn(this, now);
+            show();
+        });
+        list.addView(offer, new LinearLayout.LayoutParams(-1, -2));
+        if (on && !PictureService.mayNotify(this)) {
+            text("Notifications are off for Bud Icons, so you won't see the offer.", 14, 1f);
+            button("Notification settings", v -> startActivity(
+                    new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+        }
     }
 
     private void row(String address, String name) {
@@ -242,7 +270,7 @@ public final class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(12), dp(12), dp(12), 0);
         Button real = new Button(this);
-        real.setText("Use the Device details pictures");
+        real.setText("Get the picture from my phone");
         real.setAllCaps(false);
         body.addView(real);
         GridLayout grid = new GridLayout(this);
@@ -265,7 +293,9 @@ public final class MainActivity extends Activity {
                 store.usePhonePicture(address);
                 show();
             } else {
-                explainScreenshot(address, name);
+                pickingAddress = address;
+                pickingName = name;
+                startActivityForResult(PictureActivity.intent(this, address, false), GET_PICTURE);
             }
         });
         for (Shape shape : Shape.values()) {
@@ -290,14 +320,14 @@ public final class MainActivity extends Activity {
         dialog.show();
     }
 
-    /** Without root an app may not read those pictures itself, but it can read them off the screen. */
+    /** The way that always works, for when the app couldn't get the picture by itself. */
     private void explainScreenshot(String address, String name) {
         new AlertDialog.Builder(this)
-                .setTitle("Use the Device details pictures")
-                .setMessage("Android keeps these pictures to itself, so Bud Icons cuts them out of a "
-                        + "screenshot. If you have one, choose it now.\n\n1. Open Bluetooth settings and tap the gear next to your "
-                        + "earbuds.\n2. Take a screenshot while both buds show.\n3. Come back here "
-                        + "and choose it.")
+                .setTitle("Use a screenshot instead")
+                .setMessage("Bud Icons couldn't get the picture by itself. If the Device details "
+                        + "page shows both buds, a screenshot of it works too.\n\n1. Connect the "
+                        + "earbuds, open Bluetooth settings and tap the gear next to them.\n2. Take "
+                        + "a screenshot while both buds show.\n3. Come back here and choose it.")
                 .setPositiveButton("Choose screenshot", (d, w) -> pickPicture(address, name))
                 .setNeutralButton("Bluetooth settings", (d, w) -> startActivity(
                         new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
@@ -314,6 +344,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == GET_PICTURE && result == PictureActivity.RESULT_NOT_FOUND
+                && pickingAddress != null) {
+            explainScreenshot(pickingAddress, pickingName);
+        }
         Uri picture = data == null ? null : data.getData();
         if (request != PICK_PICTURE || result != RESULT_OK || picture == null
                 || pickingAddress == null) {

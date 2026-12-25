@@ -33,7 +33,7 @@ No code from these projects is in Bud Icons.
 - **[Equalizer314](https://github.com/bearinmindcat/Equalizer314)** by bearinmindcat, GPL 3.0. Its readme shows that Android's built-in engine works for all sound.
 - **[Eigentone](https://github.com/Dragjon/eigentone)** by Dragjon, GPL 3.0. Its notes explain limits of that engine.
 - **[NothingTweaks](https://github.com/RevealedSoulEven/NothingTweaks)** by RevealedSoulEven, no licence stated, and **[Nothing2Something](https://github.com/Dr-Essence/Nothing2Something)** by Dr.Essence, CC BY-NC-SA 4.0. They helped to understand how Nothing OS builds its tiles, for the optional module.
-- **[LineageOS](https://github.com/LineageOS)** and the Android Open Source Project, Apache 2.0. Their public source shows how Android behaves.
+- **[LineageOS](https://github.com/LineageOS)** and the Android Open Source Project, Apache 2.0. Their public source shows how Android behaves, including the ways an app can and can't get the earbuds' picture.
 - **F. N. Fritsch, R. E. Carlson and J. Butland,** for the published maths behind the smooth line through the equalizer points.
 
 ## The widget

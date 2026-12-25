@@ -1,16 +1,40 @@
 # How Bud Icons works
 
-For version 1.4. The [readme](README.md) has the short version.
+For version 1.5. The [readme](README.md) has the short version.
 
 ## The tile
 
 Android lets any app add its own Quick Settings tile. That's the route here, because an ordinary app can't change the phone's own Bluetooth tile.
 
 - **Picture:** Android paints every app's tile icon in one colour but keeps its transparency. Bud Icons makes dark parts solid and light parts see-through, which looks like a grey photo.
-- **Taking it from a screenshot:** the Device details page can show pictures of your earbuds, but Android lets only system apps read them. So the app finds the two buds in your screenshot and cuts them out. It has to be the original screenshot, because chat apps change the picture when they send it.
+- **Taking it from the phone:** the Device details page can show pictures of your earbuds, but Android lets only system apps read them. So the app opens that page, looks at the screen while it is shared, cuts out the two buds and closes the page. [More below](#getting-the-picture).
+- **From a screenshot:** this still works when the automatic way doesn't. Use the original screenshot, because chat apps change the picture when they send it.
 - **Tap and hold:** an app's tile gets one tap for the whole tile, plus a hold.
 - **Switching Bluetooth:** Android allows it only for apps built for Android 12L or older, so the app declares that. If the phone still refuses, a tap opens the Bluetooth page.
 - **Battery:** Android gives an app one level for the pair. Separate levels for left, right and case are for system apps only.
+
+## Getting the picture
+
+1. You tap **Get the picture from my phone**, or the notification for a new pair.
+2. Android asks whether Bud Icons may share or record the screen. It asks every time, and no app can answer for you.
+3. The app opens Device details and waits until both buds are drawn and the page stands still. It saves the two cut-outs, ends the share and closes the page. That takes a few seconds, and after 20 seconds it gives up.
+
+- **What it sees:** the whole screen for those few seconds, kept in memory only. Just the picture of the buds is saved. The app has no internet permission.
+- **What it needs:** the earbuds connected, because Android shows the two buds separately only then. Over-ear headphones have one picture, so the automatic way doesn't work for them.
+- **New pairs:** the offer is off until you turn it on. Each pair is offered once, never for a speaker or a car, and never when you have already chosen something for that pair.
+
+### Why not without any tap?
+
+These other ways were checked in Android's public source:
+
+| Way | Why not |
+|---|---|
+| Reading the picture from the Bluetooth records | Needs a permission that only system apps get |
+| An accessibility service | It would need no tap for a new pair, but only while it stays on. It can read every screen all the time, Android blocks its switch for an app installed from a downloaded file until you lift that in App info, and some banking apps, such as [HSBC India](https://www.hsbc.bank.in/help/faqs/rasp/) and [Wise](https://wise.com/help/articles/2VY1UipwbdHKjqRdXzq2t6/the-wise-app-does-not-work-due-to-an-accessibility-setting-what-can-i-do), refuse to run until it is off |
+| Access to your photos | You would still open the page and take the screenshot yourself, and the app could see all your photos |
+| Access to notifications | The app could read all of them, and the one from pairing isn't there again later |
+| A setup step from a computer | Its shell may read the records, but these hold only a link to the picture. The picture itself belongs to another app |
+| Settings' own list for other apps | It holds a small picture, but Settings turns down requests from other apps on purpose, so Bud Icons respects that |
 
 ## The equalizer
 
@@ -47,7 +71,8 @@ If the icon doesn't change, look for `BudIcons` in the LSPosed log. It says whic
 - **On a Phone (3):** the tile's Bluetooth switch, the battery reading, the equalizer, its coming on by itself when the earbuds connect, and the widget's **EQ** button were tried and work.
 - **On emulators with Android 13 and 16, with a stand-in for Bluetooth:** the equalizer popup, its switch, reset and **Turn off**, one curve per device, and stopping by itself. The widget's sizes, its button, a battery change and a restart worked on both. Dark mode, resizing on a home screen and the update from 1.3 were tried on Android 13. The recorded sound matched the drawn curve within 0.3 dB on Android 13. On Android 16 only the total level could be measured, and it matched.
 - **On a computer, against Android 17's graphics code, for version 1.2:** 45 checks of cutting the buds out of a real screenshot, the icons, and what a tap and a hold do.
-- **Not confirmed on a real phone:** the rest of the widget, how closely the sound follows the drawn curve, particular music players, battery use, and the rooted part.
+- **For version 1.5, on emulators with a stand-in for the earbuds and for their page:** getting the picture worked from start to end on Android 13 and 16. On Android 13 so did the offer for a new pair, a page without pictures, saying no, going back half way, and opening and closing the real Settings app. Emulators are slow, so the 20-second limit was made longer there.
+- **Not confirmed on a real phone:** getting the picture automatically, the rest of the widget, how closely the sound follows the drawn curve, particular music players, battery use, and the rooted part.
 
 ## Build
 

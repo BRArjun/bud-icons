@@ -70,6 +70,11 @@ final class IconStore {
         return icon == null ? hasPhonePicture(address) : !NONE.equals(icon);
     }
 
+    /** True once you chose something for these earbuds, their stock shape included. */
+    boolean decided(String address) {
+        return prefs.contains("icon." + address) || hasPhonePicture(address);
+    }
+
     /** True once the module has fetched the phone's own picture of these earbuds. */
     boolean hasPhonePicture(String address) {
         return file(address, PHONE).exists();
@@ -97,13 +102,18 @@ final class IconStore {
         if (found == null) {
             throw new IOException("The picture is one flat colour, so there is no shape to use");
         }
+        setBuds(address, name, found);
+        return !parts.isEmpty();
+    }
+
+    /** Keeps a picture that has been cut out already. */
+    void setBuds(String address, String name, Cutout.Pic found) throws IOException {
         Bitmap color = fit(found, SIZE);
         write(address, COLOR, color);
         int longest = Math.max(found.w, found.h);
         write(address, LARGE, fit(found, Math.max(SIZE, Math.min(LARGE_SIZE, longest))));
         write(address, ICON, shades(color));
         save(address, name, CUSTOM);
-        return !parts.isEmpty();
     }
 
     /** Goes back to the pictures the phone holds, where the module has fetched them. */
@@ -163,6 +173,7 @@ final class IconStore {
 
     private void save(String address, String name, String icon) {
         prefs.edit().putString("icon." + address, icon).putString("name." + address, name).commit();
+        NewPairs.withdraw(context, address);
         changed();
     }
 

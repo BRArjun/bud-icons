@@ -9,7 +9,7 @@ import android.content.Intent;
 /**
  * Hears from Android when earbuds connect, disconnect or report their battery, even while the app
  * isn't running. Starts the equalizer for a pair that has one, which Android allows right after a
- * connection, and redraws the widget.
+ * connection, offers to get the picture of a new pair, and redraws the widget.
  */
 public final class BudsReceiver extends BroadcastReceiver {
     private static final String A2DP_CHANGED =
@@ -28,6 +28,9 @@ public final class BudsReceiver extends BroadcastReceiver {
                     BluetoothProfile.STATE_CONNECTED) != BluetoothProfile.STATE_CONNECTED;
             if (device != null && !leaving && new EqStore(context).on(device.getAddress())) {
                 EqService.start(context);
+            }
+            if (device != null && !leaving && A2DP_CHANGED.equals(action)) {
+                NewPairs.connected(context, device);
             }
         }
         BudWidget.refresh(context, goAsync());

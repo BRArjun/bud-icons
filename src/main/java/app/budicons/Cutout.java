@@ -47,6 +47,61 @@ final class Cutout {
         return parts;
     }
 
+    /**
+     * For a page that is open right now and may still be loading: the pictures of its topmost row
+     * that has photos. Empty while a disc there has no picture yet, where parts() would go on with
+     * the others. Buttons with a one-colour symbol are passed over.
+     */
+    static List<Pic> complete(Pic shot) {
+        for (List<Disc> row : rows(allDiscs(shot))) {
+            List<Pic> parts = new ArrayList<>();
+            boolean symbols = false;
+            for (Disc disc : row) {
+                Pic part = cut(shot, disc);
+                if (part == null) {
+                    return new ArrayList<>();
+                }
+                symbols |= isSymbol(part);
+                parts.add(part);
+            }
+            if (!symbols) {
+                return parts;
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    /** Mostly one flat colour, as a button's symbol is and a photo is not. */
+    static boolean isSymbol(Pic part) {
+        int[] counts = new int[1 << 18];
+        int solid = 0;
+        int most = 0;
+        for (int p : part.px) {
+            if (p >>> 24 == 255) {
+                solid++;
+                int key = p >> 6 & 0x3F000 | p >> 4 & 0xFC0 | p >> 2 & 0x3F;
+                most = Math.max(most, ++counts[key]);
+            }
+        }
+        return most > solid * 0.6f;
+    }
+
+    /** True when two cut-outs show the same, give or take what a repainted screen changes. */
+    static boolean alike(Pic a, Pic b) {
+        if (a.w != b.w || a.h != b.h) {
+            return false;
+        }
+        long far = 0;
+        for (int i = 0; i < a.px.length; i++) {
+            int p = a.px[i];
+            int q = b.px[i];
+            for (int shift = 0; shift < 32; shift += 8) {
+                far += Math.abs((p >>> shift & 255) - (q >>> shift & 255));
+            }
+        }
+        return far <= a.px.length * 4L;
+    }
+
     /** One picture for the tile: the left and right buds side by side, without the case. */
     static Pic pair(List<Pic> parts) {
         return parts.size() == 1 ? parts.get(0)
@@ -61,6 +116,10 @@ final class Cutout {
 
     /** Flat round areas of a fitting size that stand in one row. */
     private static List<Disc> discs(Pic s) {
+        return bestRow(allDiscs(s));
+    }
+
+    private static List<Disc> allDiscs(Pic s) {
         List<Disc> found = new ArrayList<>();
         boolean[] seen = new boolean[s.px.length];
         int[] stack = new int[s.px.length];
@@ -117,7 +176,7 @@ final class Cutout {
                 found.add(disc);
             }
         }
-        return bestRow(found);
+        return found;
     }
 
     private static int visit(Pic s, boolean[] seen, int[] stack, int depth, int i, int color) {
@@ -156,8 +215,7 @@ final class Cutout {
         for (Disc first : all) {
             List<Disc> row = new ArrayList<>();
             for (Disc other : all) {
-                if (Math.abs(other.cy - first.cy) <= first.r / 8
-                        && Math.abs(other.r - first.r) <= first.r / 12 + 1) {
+                if (inRow(first, other)) {
                     row.add(other);
                 }
             }
@@ -170,6 +228,33 @@ final class Cutout {
         }
         best.sort((a, b) -> a.cx - b.cx);
         return best;
+    }
+
+    /** Every row of two or three, from the top down. */
+    private static List<List<Disc>> rows(List<Disc> all) {
+        List<Disc> left = new ArrayList<>(all);
+        left.sort((a, b) -> a.cy - b.cy);
+        List<List<Disc>> rows = new ArrayList<>();
+        while (!left.isEmpty()) {
+            Disc first = left.get(0);
+            List<Disc> row = new ArrayList<>();
+            for (Disc other : left) {
+                if (inRow(first, other)) {
+                    row.add(other);
+                }
+            }
+            left.removeAll(row);
+            if (row.size() == 2 || row.size() == 3) {
+                row.sort((a, b) -> a.cx - b.cx);
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
+
+    private static boolean inRow(Disc first, Disc other) {
+        return Math.abs(other.cy - first.cy) <= first.r / 8
+                && Math.abs(other.r - first.r) <= first.r / 12 + 1;
     }
 
     private static Pic cut(Pic s, Disc d) {

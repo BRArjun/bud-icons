@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.budicons"
-    android:versionCode="5"
-    android:versionName="1.4">
+    android:versionCode="6"
+    android:versionName="1.5">
 
     <!-- Android lets an app switch Bluetooth only when it targets 32 or lower. -->
     <uses-sdk android:minSdkVersion="32" android:targetSdkVersion="32" />
@@ -47,6 +47,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Gets the picture of a pair: asks to share the screen, opens Device details, closes it. -->
+        <activity
+            android:name=".PictureActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|layoutDirection|locale"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Unseen" />
+        <!-- Runs for those few seconds only. Android asks you each time before it may start. -->
+        <service
+            android:name=".PictureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- Works on every phone: the app's own Quick Settings tile. -->
         <service
