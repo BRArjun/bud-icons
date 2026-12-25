@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bud Icons</string>
+    <string name="tile_name">Earbuds</string>
+    <string name="module_description">Shows the icon you choose for each pair of earbuds in the Bluetooth tile and the media output chip.</string>
+    <string-array name="module_scope">
+        <item>com.android.systemui</item>
+        <item>com.android.settings</item>
+    </string-array>
+</resources>

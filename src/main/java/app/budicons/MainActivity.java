@@ -1,0 +1,293 @@
+package app.budicons;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.StatusBarManager;
+import android.bluetooth.BluetoothDevice;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.format.DateFormat;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.IOException;
+import java.util.Date;
+import java.util.List;
+
+/** Lists the paired earbuds and lets you choose an icon for each. */
+public final class MainActivity extends Activity {
+    private static final int PICK_PICTURE = 1;
+    private IconStore store;
+    private LinearLayout list;
+    private String pickingAddress;
+    private String pickingName;
+    /** A picture sent here with Share, until you say which earbuds it is for. */
+    private Uri shared;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        store = new IconStore(this);
+        if (state != null) {
+            pickingAddress = state.getString("address");
+            pickingName = state.getString("name");
+        } else if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
+            shared = getIntent().getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+        }
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        int side = dp(20);
+        list.setPadding(side, side, side, side);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        setContentView(scroll);
+        if (!Buds.allowed(this)) {
+            requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 0);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("address", pickingAddress);
+        state.putString("name", pickingName);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        show();
+        if (shared != null && Buds.allowed(this)) {
+            Uri picture = shared;
+            shared = null;
+            useFor(picture);
+        }
+    }
+
+    /** Asks which earbuds a shared picture is for, unless there is only one pair. */
+    private void useFor(Uri picture) {
+        List<BluetoothDevice> paired = Buds.paired(this);
+        if (paired.size() == 1) {
+            use(paired.get(0).getAddress(), Buds.name(paired.get(0)), picture);
+        } else if (!paired.isEmpty()) {
+            String[] names = new String[paired.size()];
+            for (int i = 0; i < names.length; i++) {
+                names[i] = Buds.name(paired.get(i));
+            }
+            new AlertDialog.Builder(this).setTitle("Which earbuds is this for?")
+                    .setItems(names, (d, i) ->
+                            use(paired.get(i).getAddress(), names[i], picture))
+                    .show();
+        }
+    }
+
+    private void show() {
+        list.removeAllViews();
+        if (!Buds.allowed(this)) {
+            text("Bud Icons needs the Nearby devices permission to see your earbuds.", 16, 1f);
+            button("Allow", v -> requestPermissions(
+                    new String[] {Manifest.permission.BLUETOOTH_CONNECT}, 0));
+            return;
+        }
+        text("Choose an icon for each pair", 22, 1f);
+        List<BluetoothDevice> paired = Buds.paired(this);
+        if (paired.isEmpty()) {
+            text("No paired earbuds found. Turn Bluetooth on, or pair them first.", 16, 0.7f);
+        }
+        for (BluetoothDevice device : paired) {
+            row(device.getAddress(), Buds.name(device));
+        }
+        text("Tile without root", 18, 1f);
+        text("Adds a second tile with your icon, the name and the battery. Android shows a picture "
+                + "there in shades of one colour. Tap the tile to switch Bluetooth, hold it for "
+                + "Device details.", 14, 0.7f);
+        button("Add the Earbuds tile", v -> addTile());
+        text("Nothing's own Bluetooth tile", 18, 1f);
+        long asked = IconProvider.lastAsked(this);
+        text(asked == 0
+                ? "Not linked. This needs root and LSPosed. After turning the module on, restart "
+                        + "System UI, open Quick Settings once and come back here."
+                : "Linked. System UI last asked for your icons at "
+                        + DateFormat.getTimeFormat(this).format(new Date(asked))
+                        + ". Pictures show there in their own colours.", 14, 0.7f);
+    }
+
+    private void row(String address, String name) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(10), 0, dp(10));
+        Bitmap icon = store.bitmap(address);
+        row.addView(badge(icon != null ? new android.graphics.drawable.BitmapDrawable(
+                getResources(), icon) : null), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView label = new TextView(this);
+        label.setText(name + "\n" + (icon != null ? "Tap to change" : "Stock shape. Tap to choose"));
+        label.setTextSize(16);
+        label.setPadding(dp(16), 0, 0, 0);
+        row.addView(label);
+        row.setOnClickListener(v -> choose(address, name));
+        list.addView(row);
+    }
+
+    /** The icon as an active tile shows it: dark on a light circle. */
+    private ImageView badge(Drawable icon) {
+        ImageView view = new ImageView(this);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(icon != null ? Color.WHITE : Color.DKGRAY);
+        view.setBackground(circle);
+        int pad = dp(14);
+        view.setPadding(pad, pad, pad, pad);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(0xFF111111);
+            view.setImageDrawable(icon);
+        }
+        return view;
+    }
+
+    private void choose(String address, String name) {
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(12), dp(12), dp(12), 0);
+        Button real = new Button(this);
+        real.setText("Use the Device details pictures");
+        real.setAllCaps(false);
+        body.addView(real);
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(3);
+        body.addView(grid);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(body);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(name)
+                .setView(scroll)
+                .setNeutralButton("Use a picture", (d, w) -> pickPicture(address, name))
+                .setNegativeButton("Stock shape", (d, w) -> {
+                    store.clear(address);
+                    show();
+                })
+                .create();
+        real.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (store.hasPhonePicture(address)) {
+                store.usePhonePicture(address);
+                show();
+            } else {
+                explainScreenshot(address, name);
+            }
+        });
+        for (Shape shape : Shape.values()) {
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(6), dp(8), dp(6), dp(8));
+            cell.addView(badge(getDrawable(shape.drawable)),
+                    new LinearLayout.LayoutParams(dp(56), dp(56)));
+            TextView title = new TextView(this);
+            title.setText(shape.title);
+            title.setTextSize(12);
+            title.setGravity(Gravity.CENTER);
+            cell.addView(title, new LinearLayout.LayoutParams(dp(84), dp(32)));
+            cell.setOnClickListener(v -> {
+                store.setShape(address, name, shape);
+                dialog.dismiss();
+                show();
+            });
+            grid.addView(cell);
+        }
+        dialog.show();
+    }
+
+    /** Without root an app may not read those pictures itself, but it can read them off the screen. */
+    private void explainScreenshot(String address, String name) {
+        new AlertDialog.Builder(this)
+                .setTitle("Use the Device details pictures")
+                .setMessage("Android keeps these pictures to itself, so Bud Icons cuts them out of a "
+                        + "screenshot. If you have one, choose it now.\n\n1. Open Bluetooth settings and tap the gear next to your "
+                        + "earbuds.\n2. Take a screenshot while both buds show.\n3. Come back here "
+                        + "and choose it.")
+                .setPositiveButton("Choose screenshot", (d, w) -> pickPicture(address, name))
+                .setNeutralButton("Bluetooth settings", (d, w) -> startActivity(
+                        new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+                .show();
+    }
+
+    private void pickPicture(String address, String name) {
+        pickingAddress = address;
+        pickingName = name;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK_PICTURE);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        Uri picture = data == null ? null : data.getData();
+        if (request != PICK_PICTURE || result != RESULT_OK || picture == null
+                || pickingAddress == null) {
+            return;
+        }
+        use(pickingAddress, pickingName, picture);
+    }
+
+    private void use(String address, String name, Uri picture) {
+        try {
+            boolean found = store.setPicture(address, name, picture);
+            Toast.makeText(this, found ? "Found both buds in the screenshot" : "Picture saved",
+                    Toast.LENGTH_SHORT).show();
+        } catch (IOException | RuntimeException e) {
+            Toast.makeText(this, "Couldn't use that picture. " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+        show();
+    }
+
+    private void addTile() {
+        getSystemService(StatusBarManager.class).requestAddTileService(
+                new ComponentName(this, EarTileService.class), getString(R.string.tile_name),
+                Icon.createWithResource(this, R.drawable.bud_tips), getMainExecutor(), code -> {});
+    }
+
+    private void text(String words, int size, float alpha) {
+        TextView view = new TextView(this);
+        view.setText(words);
+        view.setTextSize(size);
+        view.setAlpha(alpha);
+        view.setPadding(0, dp(size >= 18 ? 18 : 4), 0, dp(4));
+        list.addView(view);
+    }
+
+    private void button(String words, View.OnClickListener action) {
+        Button view = new Button(this);
+        view.setText(words);
+        view.setAllCaps(false);
+        view.setOnClickListener(action);
+        list.addView(view, new LinearLayout.LayoutParams(-2, -2));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}
