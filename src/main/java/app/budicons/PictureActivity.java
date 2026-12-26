@@ -99,10 +99,10 @@ public final class PictureActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("Get the picture from your phone")
                 .setMessage("Bud Icons opens the Device details page of " + name + ", takes the "
-                        + "pictures of the two buds and closes the page again.\n\nAndroid will ask "
+                        + "pictures of the buds and their case and closes the page again.\n\nAndroid will ask "
                         + "whether Bud Icons may share or record your screen, and warn you that an "
                         + "app can then see everything on it. That is true for the few seconds it "
-                        + "takes, so leave the screen alone until the page closes. Only the two "
+                        + "takes, so leave the screen alone until the page closes. Only those "
                         + "pictures are kept, and nothing leaves your phone."
                         + (PictureService.mayNotify(this) ? "" : "\n\nIf it also asks about "
                         + "notifications: Android shows one while the screen is shared."))

@@ -27,10 +27,11 @@ import java.util.Map;
  * them. So this runs in System UI and in Settings, and whichever may open a picture delivers it.
  */
 final class PhonePictures {
-    /** BluetoothDevice.METADATA_MAIN_ICON, METADATA_UNTETHERED_LEFT_ICON and _RIGHT_ICON. */
+    /** BluetoothDevice.METADATA_MAIN_ICON, METADATA_UNTETHERED_LEFT_ICON, _RIGHT_ICON, _CASE_ICON. */
     private static final int MAIN = 5;
     private static final int LEFT = 7;
     private static final int RIGHT = 8;
+    private static final int CASE = 9;
     private static final int LONGEST = 320;
 
     private static Handler worker;
@@ -76,7 +77,8 @@ final class PhonePictures {
         String left = record(device, LEFT);
         String right = record(device, RIGHT);
         String main = record(device, MAIN);
-        String all = left + " " + right + " " + main;
+        String box = record(device, CASE);
+        String all = left + " " + right + " " + main + " " + box;
         if (left == null && right == null && main == null
                 || all.equals(SENT.get(device.getAddress()))) {
             return;
@@ -85,6 +87,7 @@ final class PhonePictures {
         put(context, pictures, "left", left);
         put(context, pictures, "right", right);
         put(context, pictures, "main", main);
+        put(context, pictures, "case", box);
         if (pictures.isEmpty()) {
             return;
         }

@@ -166,7 +166,9 @@ final class Buds {
         private void finish() {
             if (!done) {
                 done = true;
-                answer.accept(new ArrayList<>(found.values()));
+                // Bluetooth may have been switched off while the profiles were answering.
+                answer.accept(adapter.isEnabled()
+                        ? new ArrayList<>(found.values()) : new ArrayList<>());
             }
         }
     }

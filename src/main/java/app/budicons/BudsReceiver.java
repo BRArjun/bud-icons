@@ -8,7 +8,7 @@ import android.content.Intent;
 
 /**
  * Hears from Android when earbuds connect, disconnect or report their battery, even while the app
- * isn't running. Starts the equalizer for a pair that has one, which Android allows right after a
+ * isn't running, and when the phone has started. Starts the equalizer for a pair that has one, which Android allows right after a
  * connection, offers to get the picture of a new pair, and redraws the widget.
  */
 public final class BudsReceiver extends BroadcastReceiver {
@@ -33,6 +33,8 @@ public final class BudsReceiver extends BroadcastReceiver {
                 NewPairs.connected(context, device);
             }
         }
+        // Android allows starting this right after most of these, so it is a good moment to check.
+        PlugService.sync(context);
         BudWidget.refresh(context, goAsync());
     }
 }

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- For the preview in the widget list only. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FF111111" android:pathData="M7.3,4.6C9.6,4.6 11,6.2 11,8.4V18.2C11,19.2 10.3,20 9.3,20S7.6,19.2 7.6,18.2V12C5.6,12 4.6,10.6 4.6,8.6C4.6,6.3 5.6,4.6 7.3,4.6Z"/>
-    <path android:fillColor="#FF111111" android:pathData="M3.6,5.9C2.2,6 1.2,7 1.2,8.4S2.2,10.8 3.6,10.9C3.3,9.3 3.3,7.5 3.6,5.9Z"/>
-    <path android:fillColor="#FF111111" android:pathData="M16.7,4.6C14.4,4.6 13,6.2 13,8.4V18.2C13,19.2 13.7,20 14.7,20S16.4,19.2 16.4,18.2V12C18.4,12 19.4,10.6 19.4,8.6C19.4,6.3 18.4,4.6 16.7,4.6Z"/>
-    <path android:fillColor="#FF111111" android:pathData="M20.4,5.9C21.8,6 22.8,7 22.8,8.4S21.8,10.8 20.4,10.9C20.7,9.3 20.7,7.5 20.4,5.9Z"/>
-</vector>

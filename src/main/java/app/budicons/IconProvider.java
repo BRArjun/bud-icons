@@ -72,7 +72,7 @@ public final class IconProvider extends ContentProvider {
         try {
             new IconStore(getContext()).setPhonePicture(address, extras.getString("name", ""),
                     extras.getByteArray("left"), extras.getByteArray("right"),
-                    extras.getByteArray("main"));
+                    extras.getByteArray("main"), extras.getByteArray("case"));
             return new Bundle();
         } catch (IOException e) {
             return null;

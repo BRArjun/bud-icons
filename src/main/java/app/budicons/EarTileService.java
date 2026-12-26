@@ -16,7 +16,10 @@ import android.service.quicksettings.TileService;
 
 import java.util.List;
 
-/** The app's own tile: name, battery and icon of the connected earbuds. Needs no root. */
+/**
+ * The app's own tile: name, battery and icon of the connected earbuds. Needs no root. The smallest
+ * tile shows no text, so with nothing connected it shows the Bluetooth sign and never earbuds.
+ */
 public final class EarTileService extends TileService {
     private static final String BATTERY_CHANGED =
             "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED";
@@ -75,19 +78,23 @@ public final class EarTileService extends TileService {
         IconStore store = new IconStore(this);
         BluetoothDevice device =
                 state == BluetoothAdapter.STATE_ON ? pick(connected, store) : null;
-        Bitmap icon = null;
+        Icon icon;
         tile.setState(lit(state) ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         if (device == null) {
             tile.setLabel(getString(R.string.tile_name));
             tile.setSubtitle(Buds.allowed(this) ? words(state) : "Tap to set up");
+            icon = Icon.createWithResource(this, R.drawable.ic_bluetooth);
         } else {
             int battery = Buds.battery(device);
-            icon = store.bitmap(device.getAddress());
+            Bitmap chosen = store.bitmap(device.getAddress());
+            icon = chosen != null ? Icon.createWithBitmap(chosen)
+                    : Icon.createWithResource(this, Shape.guess(device.getBluetoothClass(),
+                            device.getName(), new LevelStore(this).read(device.getAddress())
+                                    .separate).drawable);
             tile.setLabel(Buds.name(device));
             tile.setSubtitle(battery >= 0 ? battery + "% battery" : "Connected");
         }
-        tile.setIcon(icon != null ? Icon.createWithBitmap(icon)
-                : Icon.createWithResource(this, R.drawable.bud_tips));
+        tile.setIcon(icon);
         tile.updateTile();
     }
 

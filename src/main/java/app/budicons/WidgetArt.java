@@ -1,102 +1,131 @@
 package app.budicons;
 
+import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BlendMode;
-import android.graphics.BlendModeColorFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 
-/**
- * The drawn parts of the widget: the battery ring and the equalizer curve. Both are white with
- * different strengths, and the layout gives them the colour of light or dark mode.
- */
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** The drawn part of the widget. It is white, and the layout gives it its colour. */
 final class WidgetArt {
     private WidgetArt() {}
 
-    /** A ring that is filled as far as the battery is. With no level (below 0) it stays faint. */
-    static Bitmap ring(int size, float unit, int battery) {
+    /** A slice of a round cake, from the top clockwise, as large as the battery is full. */
+    static Bitmap slice(int size, int percent) {
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        Paint paint = line(3 * unit);
-        float in = 2 * unit;
-        RectF circle = new RectF(in, in, size - in, size - in);
-        paint.setAlpha(46);
-        canvas.drawOval(circle, paint);
-        if (battery > 0) {
-            paint.setAlpha(255);
-            canvas.drawArc(circle, -90, 3.6f * Math.min(100, battery), false, paint);
-        }
-        return bitmap;
-    }
-
-    /** The curve of the equalizer screen, with its ten points. */
-    static Bitmap curve(int w, int h, float unit, float[] gains, boolean on) {
-        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        float dot = 3 * unit;
-        float left = dot;
-        float right = w - dot;
-        float zero = h / 2f;
-        // A gentle curve would be nearly level in so little space, so its height follows its range.
-        float range = 6;
-        for (float gain : gains) {
-            range = Math.max(range, Math.abs(gain));
-        }
-        float perDb = (h / 2f - dot) / range;
-        int strength = on ? 255 : 120;
-        Paint paint = line(unit);
-        paint.setAlpha(46);
-        canvas.drawLine(left, zero, right, zero, paint);
-        Path path = new Path();
-        int last = gains.length - 1;
-        int steps = last * 12;
-        for (int i = 0; i <= steps; i++) {
-            float x = left + (right - left) * i / steps;
-            float y = zero - perDb * EqCurve.at(gains, EqCurve.POINTS[0] * Math.pow(2, i / 12f));
-            if (i == 0) {
-                path.moveTo(x, y);
-            } else {
-                path.lineTo(x, y);
-            }
-        }
-        paint.setStrokeWidth(2 * unit);
-        paint.setAlpha(strength);
-        canvas.drawPath(path, paint);
-        path.lineTo(right, zero);
-        path.lineTo(left, zero);
-        path.close();
-        paint.setStyle(Paint.Style.FILL);
-        paint.setAlpha(strength / 8);
-        canvas.drawPath(path, paint);
-        paint.setAlpha(strength);
-        paint.setBlendMode(BlendMode.SRC);
-        for (int i = 0; i <= last; i++) {
-            canvas.drawCircle(left + (right - left) * i / last, zero - perDb * gains[i], dot,
-                    paint);
-        }
-        return bitmap;
-    }
-
-    /** A one-colour shape in the dark tone it has on the light circle. */
-    static Bitmap dark(Bitmap shape) {
-        Bitmap bitmap = Bitmap.createBitmap(
-                shape.getWidth(), shape.getHeight(), Bitmap.Config.ARGB_8888);
-        Paint paint = new Paint();
-        paint.setColorFilter(new BlendModeColorFilter(0xFF111111, BlendMode.SRC_IN));
-        new Canvas(bitmap).drawBitmap(shape, 0, 0, paint);
-        return bitmap;
-    }
-
-    private static Paint line(float width) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Color.WHITE);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(width);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        return paint;
+        new Canvas(bitmap).drawArc(0, 0, size, size, -90, 3.6f * Math.min(100, percent),
+                true, paint);
+        return bitmap;
+    }
+
+    /** The longer side of an outline, in pixels. */
+    private static final int OUTLINE_SIZE = 256;
+
+    /** Drawn once for all sizes, which also sends each only once to the home screen. */
+    private static final Map<Integer, Bitmap> DRAWINGS = new HashMap<>();
+    private static final Map<Bitmap, Bitmap> PICTURES = new WeakHashMap<>();
+
+    /** The outline of one of the app's own drawings. Each is always asked for with one thickness. */
+    static synchronized Bitmap outline(Context context, int drawing, float thick) {
+        return DRAWINGS.computeIfAbsent(drawing, id -> edge(paint(context.getDrawable(id)), thick));
+    }
+
+    /** The outline of a picture of the earbuds. */
+    static synchronized Bitmap outline(Bitmap picture, float thick) {
+        return PICTURES.computeIfAbsent(picture, key -> edge(key, thick));
+    }
+
+    /** True for a picture without a clear background, whose outline would only be a box. */
+    static boolean box(Bitmap picture) {
+        int w = picture.getWidth();
+        int h = picture.getHeight();
+        return picture.getPixel(0, 0) >>> 24 > 128 && picture.getPixel(w - 1, 0) >>> 24 > 128
+                && picture.getPixel(0, h - 1) >>> 24 > 128
+                && picture.getPixel(w - 1, h - 1) >>> 24 > 128;
+    }
+
+    private static Bitmap paint(Drawable drawing) {
+        Bitmap bitmap = Bitmap.createBitmap(
+                OUTLINE_SIZE, OUTLINE_SIZE, Bitmap.Config.ARGB_8888);
+        drawing.setBounds(0, 0, OUTLINE_SIZE, OUTLINE_SIZE);
+        drawing.draw(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    /** Only the edge of what the picture shows, drawn inwards. Thick is a part of the whole size. */
+    private static Bitmap edge(Bitmap picture, float thick) {
+        float scale = (float) OUTLINE_SIZE / Math.max(picture.getWidth(), picture.getHeight());
+        // A free row all around, so that a picture that fills its frame has an edge there too.
+        int w = Math.max(1, Math.round(picture.getWidth() * scale)) + 2;
+        int h = Math.max(1, Math.round(picture.getHeight() * scale)) + 2;
+        Bitmap framed = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        new Canvas(framed).drawBitmap(picture, null, new Rect(1, 1, w - 1, h - 1),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
+        int[] px = new int[w * h];
+        framed.getPixels(px, 0, w, 0, 0, w, h);
+        int[] solid = new int[w * h];
+        for (int i = 0; i < px.length; i++) {
+            solid[i] = px[i] >>> 24;
+        }
+        // Rounds off the small steps that a cut-out picture has along its edge.
+        solid = blur(blur(solid, w, h, 3), w, h, 3);
+        float[] depth = new float[w * h];
+        for (int i = 0; i < depth.length; i++) {
+            int x = i % w;
+            int y = i / w;
+            depth[i] = solid[i] < 128 || x == 0 || y == 0 || x == w - 1 || y == h - 1 ? 0 : w + h;
+        }
+        // How far each pixel is from the outside: once from the top left, once back.
+        for (int y = 1; y < h - 1; y++) {
+            for (int x = 1; x < w - 1; x++) {
+                near(depth, y * w + x, -1, -w);
+            }
+        }
+        for (int y = h - 2; y > 0; y--) {
+            for (int x = w - 2; x > 0; x--) {
+                near(depth, y * w + x, 1, w);
+            }
+        }
+        float line = thick * OUTLINE_SIZE;
+        for (int i = 0; i < px.length; i++) {
+            float in = Math.min(depth[i], line + 0.5f - depth[i]);
+            px[i] = Math.round(255 * Math.max(0, Math.min(1, in))) << 24 | 0xFFFFFF;
+        }
+        framed.setPixels(px, 0, w, 0, 0, w, h);
+        return framed;
+    }
+
+    private static void near(float[] depth, int i, int side, int row) {
+        depth[i] = Math.min(depth[i], Math.min(
+                Math.min(depth[i + side], depth[i + row]) + 1,
+                Math.min(depth[i + row - 1], depth[i + row + 1]) + 1.414f));
+    }
+
+    private static int[] blur(int[] from, int w, int h, int r) {
+        return line(line(from, w, h, r, 1, w), h, w, r, w, 1);
+    }
+
+    /** The average along each line of n pixels that lie step apart. */
+    private static int[] line(int[] from, int n, int lines, int r, int step, int next) {
+        int[] to = new int[from.length];
+        for (int l = 0; l < lines; l++) {
+            int sum = 0;
+            for (int i = -r; i < n; i++) {
+                sum += i + r < n ? from[l * next + (i + r) * step] : 0;
+                sum -= i - r - 1 >= 0 ? from[l * next + (i - r - 1) * step] : 0;
+                if (i >= 0) {
+                    to[l * next + i * step] = sum / (2 * r + 1);
+                }
+            }
+        }
+        return to;
     }
 }

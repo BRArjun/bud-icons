@@ -6,9 +6,11 @@ This is an independent project. It isn't made, endorsed or supported by Nothing,
 
 ## What it does
 
-- **Earbuds tile:** shows your picture, the earbuds' name and their battery. Tap it to switch Bluetooth, hold it for Device details.
+- **Earbuds tile:** shows your picture, the earbuds' name and their battery. Tap it to switch Bluetooth, hold it for Device details. With nothing connected it shows the Bluetooth sign, never earbuds.
 - **Equalizer:** drag the points to shape the sound. Each pair keeps its own curve, and it comes on by itself when that pair connects.
-- **Home screen widget:** shows the connected earbuds with their battery and equalizer curve. Tap **EQ** to switch the equalizer, tap the curve to change it.
+- **Home screen widget:** one card with the left bud, the right bud and the case. The slice behind each is its battery. While they aren't connected, only a thin outline of each is left. The three dots switch the equalizer: filled is on, hollow is off.
+- **Picture widget:** the same card with the pictures of your own earbuds and their case instead of drawings.
+- **Wired headphones:** a tile and a widget that light up while something is plugged in.
 - **Rooted phones only:** with LSPosed, it is also meant to change the icon in the phone's own Bluetooth tile.
 
 ## Install
@@ -20,7 +22,8 @@ You need Android 13 or later.
 3. Connect your earbuds, tap them in the list and tap **Get the picture from my phone**. Android asks whether the app may share or record the screen. Say yes, and the app does the rest and stops sharing. You can also choose a shape or your own picture.
 4. Tap **Add the Earbuds tile**, then drag it where you like in Quick Settings.
 5. For the sound, tap **EQ** next to your earbuds and drag the points.
-6. For the widget, tap **Add the widget**. Hold it on the home screen to make it bigger or smaller.
+6. For the widget, tap **Add the widget** or **Add the picture widget**. Hold it on the home screen to make it bigger or smaller.
+7. For wired headphones, tap **Add the wired tile** or **Add the wired widget**.
 
 **New earbuds later:** turn on **Offer to get the picture** in the app. When earbuds without a picture connect, you get one notification. Tap it, say yes to Android, and the picture is there.
 
@@ -31,11 +34,15 @@ You need Android 13 or later.
 - It's a second tile. Without root, the phone's own Bluetooth tile stays as it is.
 - Android shows the picture in the tile in shades of one colour.
 - The equalizer adds about 42 ms of delay, and boosting one part makes the rest quieter so it doesn't distort. Calls and some games aren't changed.
-- Android gives apps one battery level for the pair, not separate ones for left, right and case.
+- Separate levels for left, right and case come from the earbuds themselves. Many from OPPO, OnePlus and realme tell them, and so do some with Google Fast Pair. For all others, and for headphones and speakers, the widget shows the one level that Android has, if there is one.
+- The earbuds talk to one app at a time. If the separate levels don't come, close the earbuds' own app.
+- To follow the plug, the wired widget needs the app to keep running, so Android shows a quiet notification while that widget is on your home screen. Hold the notification to switch it off, and the widget still works. The app also has a switch for it.
+- Got your picture before version 1.9? Get it once more, with the earbuds connected, to add the case to the picture widget.
+- The wired tile and widget count any USB sound device as plugged in, because many USB-C adapters say no more than that.
 - Set the equalizer in your earbuds' own app to flat, and turn off other equalizer apps.
 - No change in the sound? Tap **Try players only** in the equalizer, then pause and restart the music.
 
-**Tested so far:** on a Phone (3), **Get the picture from my phone**, the tile's Bluetooth switch, the battery reading, the equalizer coming on by itself and the widget's **EQ** button all work. The offer for new earbuds was tried on emulators only. The rooted part hasn't been tried on a real phone yet.
+**Tested so far:** on a Phone (3), **Get the picture from my phone**, the tile's Bluetooth switch, the pair's battery level, the equalizer coming on by itself and the picture widget changing when the earbuds connect all work. The separate levels for left, right and case, the case's picture, everything for wired headphones, the Bluetooth sign on the tile and the offer for new earbuds were tried on emulators only. The rooted part hasn't been tried on a real phone yet.
 
 ## Remove
 

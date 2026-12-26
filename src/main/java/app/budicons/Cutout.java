@@ -108,6 +108,46 @@ final class Cutout {
                 : beside(parts.get(0), parts.get(parts.size() - 1));
     }
 
+    /**
+     * The left and the right bud from one picture that shows both next to each other, or null when
+     * there is no clear gap between them.
+     */
+    static List<Pic> split(Pic both) {
+        Pic p = trim(both);
+        if (p == null) {
+            return null;
+        }
+        int from = 0;
+        int most = 0;
+        int run = 0;
+        for (int x = p.w / 3; x < p.w * 2 / 3; x++) {
+            boolean empty = true;
+            for (int y = 0; y < p.h && empty; y++) {
+                empty = p.px[y * p.w + x] >>> 24 <= 32;
+            }
+            run = empty ? run + 1 : 0;
+            if (run > most) {
+                most = run;
+                from = x - run + 1;
+            }
+        }
+        if (most == 0) {
+            return null;
+        }
+        Pic left = trim(part(p, 0, from));
+        Pic right = trim(part(p, from + most, p.w));
+        return left == null || right == null || Math.min(left.h, right.h) * 10
+                < Math.max(left.h, right.h) * 7 ? null : List.of(left, right);
+    }
+
+    private static Pic part(Pic p, int from, int to) {
+        int[] out = new int[(to - from) * p.h];
+        for (int y = 0; y < p.h; y++) {
+            System.arraycopy(p.px, y * p.w + from, out, y * (to - from), to - from);
+        }
+        return new Pic(to - from, p.h, out);
+    }
+
     private static boolean same(int a, int b) {
         return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) <= SAME
                 && Math.abs((a >> 8 & 255) - (b >> 8 & 255)) <= SAME

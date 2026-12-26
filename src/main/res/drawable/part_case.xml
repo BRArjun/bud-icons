@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The charging case for the widget. Drawn for Bud Icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="@color/widget_text" android:pathData="M17.6,11.4H30.4A12.6,12.6 0 0,1 43,24V24.6A12.6,12.6 0 0,1 30.4,37.2H17.6A12.6,12.6 0 0,1 5,24.6V24A12.6,12.6 0 0,1 17.6,11.4Z"/>
+    <path android:strokeColor="@color/widget_card" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5.6,21.4H42.4"/>
+    <path android:fillColor="@color/widget_card" android:pathData="M22.5,28.4A1.5,1.5 0 1,1 25.5,28.4A1.5,1.5 0 1,1 22.5,28.4Z"/>
+</vector>

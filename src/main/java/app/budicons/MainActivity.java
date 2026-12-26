@@ -94,9 +94,16 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        LevelService.listen(null);
+        super.onPause();
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         BudWidget.refresh(getApplicationContext());
+        PlugService.sync(getApplicationContext());
     }
 
     @Override
@@ -112,6 +119,14 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         show();
+        PlugService.sync(this);
+        LevelService.listen(this::show);
+        Buds.connected(this, connected -> {
+            BluetoothDevice device = EarTileService.pick(connected, store);
+            if (device != null) {
+                LevelService.soon(this, device);
+            }
+        });
         if (shared != null && Buds.allowed(this)) {
             Uri picture = shared;
             shared = null;
@@ -161,11 +176,27 @@ public final class MainActivity extends Activity {
         text("Adds a second tile with your icon, the name and the battery. Android shows a picture "
                 + "there in shades of one colour. Tap the tile to switch Bluetooth, hold it for "
                 + "Device details.", 14, 0.7f);
-        button("Add the Earbuds tile", v -> addTile());
+        button("Add the Earbuds tile", v -> addTile(EarTileService.class,
+                R.string.tile_name, R.drawable.bud_tips));
         text("Home screen widget", 18, 1f);
-        text("Shows the connected earbuds with their battery and equalizer curve. Tap EQ there to "
-                + "switch the equalizer, tap the curve to change it.", 14, 0.7f);
-        button("Add the widget", v -> addWidget());
+        text("The slice behind the left bud, the right bud and the case is its battery. While "
+                + "they aren't connected, only their outlines are left. A faded one isn't telling "
+                + "its level now, so the slice is the last one it told. The three dots switch the "
+                + "equalizer: filled is on, hollow is off.\n\nSeparate levels need "
+                + "earbuds that tell them, such as many from OPPO, OnePlus and realme. Others show "
+                + "one level for the pair. The earbuds talk to one app at a time, so close their "
+                + "own app if the levels don't come.", 14, 0.7f);
+        button("Add the widget", v -> addWidget(BudWidget.class));
+        text("The same widget also comes with the pictures of your earbuds and their case. A pair "
+                + "without a picture shows the drawings there too." + missingCase(paired), 14, 0.7f);
+        button("Add the picture widget", v -> addWidget(PhotoWidget.class));
+        text("Wired headphones", 18, 1f);
+        text("A tile and a widget just for looks. The tile lights up while headphones are plugged "
+                + "in, and holding it opens the sound settings.", 14, 0.7f);
+        button("Add the wired tile", v -> addTile(WiredTileService.class,
+                R.string.wired_name, R.drawable.wired_earphones));
+        button("Add the wired widget", v -> addWidget(WiredWidget.class));
+        followPlug();
         text("Nothing's own Bluetooth tile", 18, 1f);
         long asked = IconProvider.lastAsked(this);
         text(asked == 0
@@ -178,6 +209,34 @@ public final class MainActivity extends Activity {
         text("An independent app, not made or endorsed by Nothing or OPPO.", 14, 0.7f);
         button("Credits", v -> new AlertDialog.Builder(this).setTitle("Credits")
                 .setMessage(R.string.credits).setPositiveButton("Close", null).show());
+    }
+
+    /** Versions before 1.9 didn't keep the picture of the case, so it has to be fetched once more. */
+    private String missingCase(List<BluetoothDevice> paired) {
+        for (BluetoothDevice device : paired) {
+            IconStore.Photos photos = store.photos(device.getAddress());
+            if (photos != null && photos.parts[BudLevels.CASE] == null) {
+                return "\n\nThere is no picture of the case of " + Buds.name(device) + " yet. "
+                        + "With them connected, tap them above and then Get the picture from my "
+                        + "phone.";
+            }
+        }
+        return "";
+    }
+
+    /** The switch that lets the wired widget follow the plug, at the cost of a notification. */
+    private void followPlug() {
+        Switch follow = new Switch(this);
+        follow.setText("Widget follows the plug");
+        follow.setTextSize(16);
+        follow.setMinHeight(dp(48));
+        follow.setChecked(PlugService.on(this));
+        follow.setOnCheckedChangeListener((v, now) -> PlugService.setOn(this, now));
+        list.addView(follow, new LinearLayout.LayoutParams(-1, -2));
+        text("The widget fades while nothing is plugged in. For that the app has to keep running, "
+                + "so Android shows a notification while the widget is on your home screen. You "
+                + "can hold that notification and switch it off, and the widget still works. With "
+                + "this switch off, the widget always looks the same.", 14, 0.7f);
     }
 
     /** The switch that lets Bud Icons offer to get the picture of earbuds it hasn't seen. */
@@ -213,7 +272,8 @@ public final class MainActivity extends Activity {
         row.addView(badge(icon != null ? new android.graphics.drawable.BitmapDrawable(
                 getResources(), icon) : null), new LinearLayout.LayoutParams(dp(56), dp(56)));
         TextView label = new TextView(this);
-        label.setText(name + "\n" + (icon != null ? "Tap to change" : "Stock shape. Tap to choose"));
+        LevelStore.Known known = new LevelStore(this).read(address);
+        label.setText(name + (known.buds() ? "\n" + BudWidget.levels(known) : "") + "\n" + (icon != null ? "Tap to change" : "Stock shape. Tap to choose"));
         label.setTextSize(16);
         label.setPadding(dp(16), 0, 0, 0);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
@@ -368,16 +428,16 @@ public final class MainActivity extends Activity {
         show();
     }
 
-    private void addTile() {
+    private void addTile(Class<?> service, int name, int icon) {
         getSystemService(StatusBarManager.class).requestAddTileService(
-                new ComponentName(this, EarTileService.class), getString(R.string.tile_name),
-                Icon.createWithResource(this, R.drawable.bud_tips), getMainExecutor(), code -> {});
+                new ComponentName(this, service), getString(name),
+                Icon.createWithResource(this, icon), getMainExecutor(), code -> {});
     }
 
-    private void addWidget() {
+    private void addWidget(Class<?> provider) {
         AppWidgetManager manager = getSystemService(AppWidgetManager.class);
         if (!manager.isRequestPinAppWidgetSupported() || !manager.requestPinAppWidget(
-                new ComponentName(this, BudWidget.class), null, null)) {
+                new ComponentName(this, provider), null, null)) {
             Toast.makeText(this, "Hold an empty spot on the home screen, tap Widgets and look for "
                     + "Bud Icons", Toast.LENGTH_LONG).show();
         }

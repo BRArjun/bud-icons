@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- An example curve for the preview in the widget list only. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="280dp" android:height="80dp" android:viewportWidth="280" android:viewportHeight="80">
-    <path android:strokeColor="#2EFFFFFF" android:strokeWidth="1" android:pathData="M4,40H276"/>
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:pathData="M4.0,25.0C14.1,25.0 24.1,22.0 34.2,22.0C44.3,22.0 54.4,25.6 64.4,28.0C74.5,30.4 84.6,34.6 94.7,37.0C104.7,39.4 114.8,41.7 124.9,43.0C135.0,44.3 145.0,46.0 155.1,46.0C165.2,46.0 175.3,44.5 185.3,43.0C195.4,41.5 205.5,37.0 215.6,34.0C225.6,31.0 235.7,25.0 245.8,25.0C255.9,25.0 265.9,28.0 276.0,28.0"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M1.0,25.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M31.2,22.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M61.4,28.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M91.7,37.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M121.9,43.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M152.1,46.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M182.3,43.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M212.6,34.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M242.8,25.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M273.0,28.0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0"/>
-</vector>

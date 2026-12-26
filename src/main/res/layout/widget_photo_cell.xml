@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as widget_cell for a picture, which needs a whole disc behind it to stand out. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cell"
+    android:layout_width="72dp"
+    android:layout_height="72dp">
+    <ImageView
+        android:id="@+id/fill"
+        android:layout_width="66dp"
+        android:layout_height="66dp"
+        android:layout_gravity="center"
+        android:background="@drawable/photo_disc"
+        android:importantForAccessibility="no"
+        android:tint="@color/photo_fill" />
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="33dp"
+        android:layout_height="33dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+</FrameLayout>

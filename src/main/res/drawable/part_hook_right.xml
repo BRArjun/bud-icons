@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One earbud for the widget: the left one, mirrored. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <group android:pivotX="24" android:scaleX="-1">
+        <path android:strokeColor="@color/widget_text" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M33.6,22C36.4,11.6 31.6,5.4 24.4,5.4C16,5.4 11,12.4 11,21.6C11,31 13.4,37.6 18.6,42.4"/>
+        <path android:strokeColor="@color/widget_card" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M17.6,27.4A9.4,9.4 0 1,1 36.4,27.4A9.4,9.4 0 1,1 17.6,27.4Z"/>
+        <path android:fillColor="@color/widget_text" android:pathData="M18,27.4A9,9 0 1,1 36,27.4A9,9 0 1,1 18,27.4Z"/>
+        <path android:strokeColor="@color/widget_card" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M27,24.6V30.2"/>
+    </group>
+</vector>

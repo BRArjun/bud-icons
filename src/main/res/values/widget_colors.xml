@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_card">#FFECECEF</color>
+    <color name="widget_card">#FFF2F2F4</color>
     <color name="widget_text">#FF1C1C1E</color>
-    <color name="widget_quiet">#FF56565B</color>
-    <color name="widget_edge">#661C1C1E</color>
-    <color name="widget_circle">#FFFFFFFF</color>
+    <color name="widget_fill">#FFD3D3D8</color>
+    <!-- The outline of what is off. -->
+    <color name="widget_off">#FF8E8E93</color>
+    <!-- Behind a picture: light and dark earbuds both have to stand out. -->
+    <color name="photo_disc">#FFDEDEE3</color>
+    <color name="photo_fill">#FFB9B9C0</color>
 </resources>

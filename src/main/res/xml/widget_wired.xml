@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- updatePeriodMillis is 0: PlugService redraws it when the plug goes in or out. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.budicons.PlacedActivity"
+    android:description="@string/wired_widget_description"
+    android:initialLayout="@layout/widget_wired"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="48dp"
+    android:minResizeHeight="48dp"
+    android:previewLayout="@layout/widget_wired"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -160,7 +160,7 @@ public final class PictureService extends Service {
         private final long started = SystemClock.uptimeMillis();
         /** The newest frame. Copied only when it is looked at, because a clock may bring many. */
         private Image latest;
-        private Cutout.Pic matched;
+        private List<Cutout.Pic> matched;
         private long lastLook = started;
         private int looks;
         private volatile boolean done;
@@ -199,12 +199,12 @@ public final class PictureService extends Service {
             looks++;
             List<Cutout.Pic> buds = Cutout.complete(pic(latest));
             lastLook = SystemClock.uptimeMillis();
-            Cutout.Pic before = matched;
-            matched = buds.isEmpty() ? null : Cutout.pair(buds);
+            List<Cutout.Pic> before = matched;
+            matched = buds.isEmpty() ? null : buds;
             if (matched == null) {
                 return;
             }
-            if (before == null || !Cutout.alike(before, matched)) {
+            if (before == null || !alike(before, matched)) {
                 worker.removeCallbacks(look);
                 worker.postDelayed(look, STILL_MS);
                 return;
@@ -219,13 +219,21 @@ public final class PictureService extends Service {
             });
         }
 
-        private boolean save(Cutout.Pic picture) {
+        private boolean alike(List<Cutout.Pic> a, List<Cutout.Pic> b) {
+            boolean alike = a.size() == b.size();
+            for (int i = 0; alike && i < a.size(); i++) {
+                alike = Cutout.alike(a.get(i), b.get(i));
+            }
+            return alike;
+        }
+
+        private boolean save(List<Cutout.Pic> buds) {
             if (done) {
                 return false;
             }
             done = true;
             try {
-                new IconStore(PictureService.this).setBuds(mine.address, mine.name, picture);
+                new IconStore(PictureService.this).setBuds(mine.address, mine.name, buds);
                 return true;
             } catch (IOException | RuntimeException e) {
                 Log.w(TAG, "The picture couldn't be saved", e);

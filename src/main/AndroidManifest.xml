@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.budicons"
-    android:versionCode="6"
-    android:versionName="1.5">
+    android:versionCode="11"
+    android:versionName="1.9.1">
 
     <!-- Android lets an app switch Bluetooth only when it targets 32 or lower. -->
     <uses-sdk android:minSdkVersion="32" android:targetSdkVersion="32" />
@@ -13,6 +13,8 @@
     <!-- The equalizer: put an effect on the phone's sound, and keep it there while earbuds are connected. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Lets the wired widget follow the plug again after a restart of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -66,7 +68,7 @@
         <service
             android:name=".EarTileService"
             android:exported="true"
-            android:icon="@drawable/bud_tips"
+            android:icon="@drawable/ic_bluetooth"
             android:label="@string/tile_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -77,11 +79,47 @@
                 android:value="true" />
         </service>
 
+        <!-- For wired headphones, just for looks: lights up while something is plugged in. -->
+        <service
+            android:name=".WiredTileService"
+            android:exported="true"
+            android:icon="@drawable/wired_earphones"
+            android:label="@string/wired_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <!-- Without this, Android draws an arrow on the tile, as if a tap opened something. -->
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- The equalizer. Runs only while a device that has one is connected. -->
         <service
             android:name=".EqService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- Opens and closes at once when a wired widget is placed from the home screen's list. -->
+        <activity
+            android:name=".PlacedActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- Watches the headphone plug. Runs only while a wired widget is on the home screen. -->
+        <service
+            android:name=".PlugService"
+            android:exported="false" />
+        <!-- Asks the connected earbuds for the battery of each bud and the case. -->
+        <service
+            android:name=".LevelService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Exported because Android's Bluetooth app sends all but the last. Only the system can send them. -->
         <receiver
             android:name=".BudsReceiver"
@@ -93,6 +131,7 @@
                 <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
                 <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
@@ -107,6 +146,32 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget" />
+        </receiver>
+
+        <!-- The same widget with the pictures of your earbuds. -->
+        <receiver
+            android:name=".PhotoWidget"
+            android:exported="false"
+            android:label="@string/photo_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo" />
+        </receiver>
+
+        <!-- The widget for wired headphones. -->
+        <receiver
+            android:name=".WiredWidget"
+            android:exported="false"
+            android:label="@string/wired_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wired" />
         </receiver>
 
         <!-- Used by the module only. Every other caller is refused, see IconProvider. -->

@@ -37,9 +37,12 @@ final class IconStore {
     private static final String ICON = "";
     private static final String COLOR = "_color";
     private static final String PHONE = "_phone";
-    /** The full-colour picture again, big enough for the widget. */
+    /** A larger copy that versions 1.4 and 1.5 kept for their widget. */
     private static final String LARGE = "_large";
-    private static final int LARGE_SIZE = 432;
+    /** The left bud, the right bud and the case on their own, for the picture widget. */
+    private static final String[] PARTS = {"_left", "_right", "_case"};
+    private static final int CASE = 2;
+    private static final int PART_SIZE = 320;
     private final Context context;
     private final SharedPreferences prefs;
 
@@ -102,18 +105,75 @@ final class IconStore {
         if (found == null) {
             throw new IOException("The picture is one flat colour, so there is no shape to use");
         }
-        setBuds(address, name, found);
+        setBuds(address, name, parts.isEmpty() ? List.of(found) : parts);
         return !parts.isEmpty();
     }
 
-    /** Keeps a picture that has been cut out already. */
-    void setBuds(String address, String name, Cutout.Pic found) throws IOException {
-        Bitmap color = fit(found, SIZE);
+    /** Keeps pictures that have been cut out already: left, case and right, or fewer of them. */
+    void setBuds(String address, String name, List<Cutout.Pic> parts) throws IOException {
+        Bitmap color = fit(Cutout.pair(parts), SIZE);
+        writeParts(address, ICON, parts.size() < 2 ? null : parts.get(0),
+                parts.size() < 2 ? null : parts.get(parts.size() - 1),
+                parts.size() < 3 ? null : parts.get(1));
         write(address, COLOR, color);
-        int longest = Math.max(found.w, found.h);
-        write(address, LARGE, fit(found, Math.max(SIZE, Math.min(LARGE_SIZE, longest))));
+        file(address, LARGE).delete();
         write(address, ICON, shades(color));
         save(address, name, CUSTOM);
+    }
+
+    private void writeParts(String address, String kind, Cutout.Pic... parts) throws IOException {
+        for (int i = 0; i < PARTS.length; i++) {
+            if (parts[i] != null) {
+                write(address, kind + PARTS[i], fit(parts[i],
+                        Math.min(PART_SIZE, Math.max(parts[i].w, parts[i].h))));
+            } else if (i != CASE || parts[0] == null) {
+                // A page that shows only the buds this time is no reason to forget the case.
+                file(address, kind + PARTS[i]).delete();
+            }
+        }
+    }
+
+    /** What the picture widget shows for one pair. Each may be missing. */
+    static final class Photos {
+        /** In the order left, right, case. */
+        final Bitmap[] parts = new Bitmap[PARTS.length];
+        /** Both buds in one picture. */
+        Bitmap pair;
+    }
+
+    /** The pictures of these earbuds, or null when their icon is a drawing. */
+    Photos photos(String address) {
+        String icon = address == null ? NONE : prefs.getString("icon." + address, null);
+        if (icon != null && !CUSTOM.equals(icon)) {
+            return null;
+        }
+        String kind = icon == null ? PHONE : ICON;
+        Photos photos = new Photos();
+        for (int i = 0; i < PARTS.length; i++) {
+            photos.parts[i] = read(address, kind + PARTS[i]);
+        }
+        List<Cutout.Pic> buds = null;
+        if (photos.parts[0] != null && photos.parts[1] != null) {
+            buds = new ArrayList<>();
+            buds.add(Cutout.trim(pic(photos.parts[0])));
+            buds.add(Cutout.trim(pic(photos.parts[1])));
+        } else {
+            // Kept by an earlier version, which saved both buds in one picture and no case.
+            photos.pair = icon == null ? null : read(address, LARGE);
+            photos.pair = photos.pair != null ? photos.pair : color(address);
+            if (photos.pair == null) {
+                return null;
+            }
+            buds = Cutout.split(pic(photos.pair));
+            for (int i = 0; buds != null && i < 2; i++) {
+                photos.parts[i] = fit(buds.get(i), Math.max(buds.get(i).w, buds.get(i).h));
+            }
+        }
+        if (photos.pair == null) {
+            Cutout.Pic both = Cutout.pair(buds);
+            photos.pair = fit(both, Math.min(PART_SIZE, Math.max(both.w, both.h)));
+        }
+        return photos;
     }
 
     /** Goes back to the pictures the phone holds, where the module has fetched them. */
@@ -123,8 +183,8 @@ final class IconStore {
     }
 
     /** Keeps what the module read from the phone's Bluetooth records. */
-    void setPhonePicture(String address, String name, byte[] left, byte[] right, byte[] main)
-            throws IOException {
+    void setPhonePicture(String address, String name, byte[] left, byte[] right, byte[] main,
+            byte[] box) throws IOException {
         List<Cutout.Pic> parts = new ArrayList<>();
         for (byte[] png : new byte[][] {left, right}) {
             Cutout.Pic part = part(png);
@@ -141,6 +201,8 @@ final class IconStore {
             return;
         }
         write(address, PHONE, fit(Cutout.pair(parts), SIZE));
+        writeParts(address, PHONE, parts.size() < 2 ? null : parts.get(0),
+                parts.size() < 2 ? null : parts.get(1), part(box));
         prefs.edit().putString("name." + address, name).commit();
         changed();
     }
@@ -183,6 +245,9 @@ final class IconStore {
         file(address, ICON).delete();
         file(address, COLOR).delete();
         file(address, LARGE).delete();
+        for (String part : PARTS) {
+            file(address, part).delete();
+        }
         changed();
     }
 
@@ -216,11 +281,15 @@ final class IconStore {
                 : CUSTOM.equals(icon) ? read(address, COLOR) : null;
     }
 
-    /** The picture for the widget. One chosen before version 1.4 has only the small size. */
-    Bitmap large(String address) {
-        Bitmap large = CUSTOM.equals(prefs.getString("icon." + address, null))
-                ? read(address, LARGE) : null;
-        return large != null ? large : color(address);
+    /** The built-in shape that you chose for these earbuds, or null for a picture or nothing. */
+    Shape shape(String address) {
+        String icon = prefs.getString("icon." + address, null);
+        for (Shape shape : Shape.values()) {
+            if (shape.name().equals(icon)) {
+                return shape;
+            }
+        }
+        return null;
     }
 
     /** The name these earbuds had when their icon was chosen, or null. */

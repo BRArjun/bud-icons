@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One earbud for the widget. Drawn for Bud Icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="@color/widget_text" android:pathData="M10.1,14.6A10.4,10.4 0 1,1 30.9,14.6A10.4,10.4 0 1,1 10.1,14.6Z"/>
+    <path android:fillColor="@color/widget_text" android:pathData="M26.8,5.4H26.8A5.2,5.2 0 0,1 32,10.6V38.2A5.2,5.2 0 0,1 26.8,43.4H26.8A5.2,5.2 0 0,1 21.6,38.2V10.6A5.2,5.2 0 0,1 26.8,5.4Z"/>
+    <path android:strokeColor="@color/widget_card" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21.6,24.4V10.6A5.2,5.2 0 0,1 32,10.6"/>
+    <path android:strokeColor="@color/widget_card" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M14.6,11.6V17.6"/>
+</vector>

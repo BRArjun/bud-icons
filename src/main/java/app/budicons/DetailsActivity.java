@@ -3,18 +3,27 @@ package app.budicons;
 import android.app.Activity;
 import android.bluetooth.BluetoothDevice;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
 
 import java.util.List;
 
-/** Has no screen of its own. Holding the tile lands here and goes on to the earbuds' Device details. */
+/**
+ * Has no screen of its own. Holding a tile lands here. The Earbuds tile goes on to the earbuds'
+ * Device details, the wired one to the sound settings.
+ */
 public final class DetailsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (state == null) {
+        ComponentName tile = getIntent().getParcelableExtra(
+                Intent.EXTRA_COMPONENT_NAME, ComponentName.class);
+        if (tile != null && WiredTileService.class.getName().equals(tile.getClassName())) {
+            startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS));
+            finish();
+        } else if (state == null) {
             Buds.connected(this, this::open);
         }
     }

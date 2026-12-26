@@ -3,32 +3,51 @@ package app.budicons;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.appwidget.AppWidgetProviderInfo;
 import android.bluetooth.BluetoothDevice;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.SizeF;
 import android.util.TypedValue;
-import android.view.View;
 import android.widget.RemoteViews;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * The home screen widget: picture, name and battery of the connected earbuds, their equalizer
- * curve and its switch. It has no timer. Android wakes it when earbuds connect, disconnect or
- * report their battery (see BudsReceiver), and the app when you change something.
+ * The home screen widget: one card with a cell for the left bud, the right bud, the case and the
+ * equalizer. The slice behind an icon is its battery. While the earbuds aren't connected there is
+ * only an outline of each. A faded icon is one that isn't telling its level while the others are,
+ * such as a closed case. Android wakes the widget when earbuds connect, disconnect or report their battery
+ * (see BudsReceiver), and LevelService when they told their separate levels.
  */
-public final class BudWidget extends AppWidgetProvider {
+public class BudWidget extends AppWidgetProvider {
     static final String EQ = "app.budicons.WIDGET_EQ";
     static final String ADDRESS = "address";
-    private static final int MARGIN = 14;
+    /** A cell smaller than this is too small to tap. */
+    private static final int TAP = 48;
+    /** Below this, one icon for the pair says more than three tiny ones. */
+    static final int LEAST = 38;
+    private static final int FADED = 90;
+    /** A picture loses its shape sooner than a drawing. Its slice fades too, or it would shine through. */
+    private static final int FADED_PHOTO = 150;
+    private static final int FADED_FILL = 100;
+    /** How thick an outline is, where the whole picture is 1. */
+    private static final float OUTLINE = 0.05f;
+
+    /** Counts the questions and tells which one the widget shows. Both only on the main thread. */
+    private static int asked;
+    private static int shown;
+    private static State newest;
 
     /** What the widget shows. No address means that there are no earbuds to show. */
     static final class State {
@@ -36,8 +55,34 @@ public final class BudWidget extends AppWidgetProvider {
         String address;
         String name;
         boolean connected;
-        /** In percent, or below 0 when the phone doesn't know it. */
+        /** The one level that Android has for the pair, or below 0 when it has none. */
         int battery = -1;
+        /** What the earbuds themselves told. */
+        LevelStore.Known levels = new LevelStore.Known();
+        Shape shape = Shape.TIPS;
+    }
+
+    /** One place on the card. */
+    private static final class Cell {
+        final int icon;
+        /** In percent, or below 0 for no slice. */
+        final int percent;
+        /** Not connected, so only an outline. */
+        final boolean off;
+        final boolean faded;
+        /** The equalizer's cell, which has a tap of its own. */
+        final boolean equalizer;
+        /** Shown in place of the icon, or null. */
+        final Bitmap photo;
+
+        Cell(int icon, Bitmap photo, int percent, boolean off, boolean faded, boolean equalizer) {
+            this.icon = icon;
+            this.photo = photo;
+            this.percent = percent;
+            this.off = off;
+            this.faded = faded;
+            this.equalizer = equalizer;
+        }
     }
 
     /** Where the state comes from. A stand-in replaces it in tests, which have no Bluetooth. */
@@ -79,8 +124,26 @@ public final class BudWidget extends AppWidgetProvider {
     /** Draws every widget again. Does nothing when there is none. */
     static void refresh(Context context, PendingResult pending) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        refresh(context, manager == null ? new int[0]
-                : manager.getAppWidgetIds(new ComponentName(context, BudWidget.class)), pending);
+        refresh(context, manager == null ? new int[0] : ids(context, manager), pending);
+    }
+
+    /** Both kinds, the one with drawings and the one with pictures. */
+    private static int[] ids(Context context, AppWidgetManager manager) {
+        int[] drawn = manager.getAppWidgetIds(new ComponentName(context, BudWidget.class));
+        int[] photo = manager.getAppWidgetIds(new ComponentName(context, PhotoWidget.class));
+        int[] all = Arrays.copyOf(drawn, drawn.length + photo.length);
+        System.arraycopy(photo, 0, all, drawn.length, photo.length);
+        return all;
+    }
+
+    static boolean placed(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        return manager != null && ids(context, manager).length > 0;
+    }
+
+    private static boolean isPhoto(Context context, AppWidgetManager manager, int id) {
+        AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+        return info != null && info.provider.equals(new ComponentName(context, PhotoWidget.class));
     }
 
     private static void refresh(Context context, int[] ids, PendingResult pending) {
@@ -89,10 +152,22 @@ public final class BudWidget extends AppWidgetProvider {
             return;
         }
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        source.read(context, state -> {
+        int number = ++asked;
+        source.read(context, answer -> {
+            // Bluetooth may answer an older question last, when the earbuds are long gone.
+            if (number >= shown) {
+                shown = number;
+                newest = answer;
+            }
+            State state = newest;
             try {
+                IconStore.Photos photos = null;
                 for (int id : ids) {
-                    manager.updateAppWidget(id, views(context, state,
+                    boolean photo = isPhoto(context, manager, id);
+                    if (photo && photos == null) {
+                        photos = new IconStore(context).photos(state.address);
+                    }
+                    manager.updateAppWidget(id, views(context, state, photo ? photos : null,
                             manager.getAppWidgetOptions(id)));
                 }
             } finally {
@@ -122,6 +197,7 @@ public final class BudWidget extends AppWidgetProvider {
                 } else {
                     prefs.edit().putString(ADDRESS, device.getAddress()).apply();
                 }
+                LevelStore levels = new LevelStore(context);
                 if (device != null) {
                     state.address = device.getAddress();
                     state.name = Buds.name(device);
@@ -130,6 +206,24 @@ public final class BudWidget extends AppWidgetProvider {
                     // Android lists no paired devices while Bluetooth is off.
                     state.address = prefs.getString(ADDRESS, null);
                     state.name = state.address == null ? null : icons.name(state.address);
+                }
+                if (state.connected) {
+                    LevelService.soon(context, device);
+                } else {
+                    LevelService.stop(context);
+                    levels.disconnected(state.address);
+                }
+                state.levels = levels.read(state.address);
+                Shape chosen = icons.shape(state.address);
+                if (chosen != null) {
+                    state.shape = chosen;
+                } else if (device != null) {
+                    state.shape = Shape.guess(device.getBluetoothClass(), device.getName(),
+                            state.levels.separate);
+                    prefs.edit().putString("shape", state.shape.name()).apply();
+                } else if (state.address != null) {
+                    // With Bluetooth off there is no device to look at, so this is from last time.
+                    state.shape = Shape.valueOf(prefs.getString("shape", Shape.TIPS.name()));
                 }
             }
             answer.accept(state);
@@ -153,104 +247,209 @@ public final class BudWidget extends AppWidgetProvider {
     }
 
     /** One set of views for each size that the home screen says it needs, such as upright and sideways. */
-    private static RemoteViews views(Context context, State state, Bundle options) {
-        List<SizeF> sizes = options.getParcelableArrayList(
-                AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
-        if (sizes == null || sizes.isEmpty()) {
-            sizes = List.of(new SizeF(60, 60), new SizeF(150, 70), new SizeF(150, 150),
-                    new SizeF(250, 70), new SizeF(250, 150));
-        }
+    private static RemoteViews views(
+            Context context, State state, IconStore.Photos photos, Bundle options) {
         Map<SizeF, RemoteViews> all = new HashMap<>();
-        for (SizeF size : sizes) {
+        for (SizeF size : sizes(options)) {
             if (all.size() < 16) {
-                all.put(size, views(context, state, size));
+                all.put(size, views(context, state, photos, size));
             }
         }
         return new RemoteViews(all);
     }
 
-    static RemoteViews views(Context context, State state, SizeF size) {
-        float w = size.getWidth();
-        float h = size.getHeight();
-        boolean tiny = w < 116;
-        boolean square = !tiny && w < 230 && h >= 132;
-        // No room for the button beside the picture.
-        boolean crowded = square ? w < 130 : w < 200;
-        boolean known = state.address != null;
-        RemoteViews views = new RemoteViews(context.getPackageName(), tiny ? R.layout.widget_tiny
-                : square ? R.layout.widget_square : R.layout.widget_row);
-        float round = tiny ? Math.min(w, h) - 16
-                : square ? Math.min(72, w - 2 * MARGIN - (crowded ? 0 : 60))
-                : Math.min(crowded ? 52 : 64, h - 20);
-        badge(context, views, state, Math.max(36, round));
-        views.setOnClickPendingIntent(android.R.id.background, open(context, null));
+    /** The sizes that the home screen says it needs, or a few usual ones when it says none. */
+    static List<SizeF> sizes(Bundle options) {
+        List<SizeF> sizes = options.getParcelableArrayList(
+                AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class);
+        return sizes != null && !sizes.isEmpty() ? sizes
+                : List.of(new SizeF(60, 60), new SizeF(150, 70), new SizeF(150, 150),
+                        new SizeF(250, 70), new SizeF(250, 150));
+    }
 
-        String detail = !state.allowed ? "Tap to set up"
-                : !known ? "No earbuds yet"
-                : !state.connected ? "Not connected"
-                : state.battery >= 0 ? state.battery + "% battery" : "Connected";
-        String name = known && state.name != null ? state.name : context.getString(R.string.app_name);
-        views.setContentDescription(android.R.id.background, name + ", " + detail);
-        if (tiny) {
-            return views;
-        }
-        views.setTextViewText(R.id.name, name);
-        views.setTextViewText(R.id.detail,
-                crowded && !square && state.connected && state.battery >= 0
-                        ? state.battery + "%" : detail);
+    /** With pictures where there are some, and with drawings where photos is null. */
+    static RemoteViews views(
+            Context context, State state, IconStore.Photos photos, SizeF size) {
+        RemoteViews card = new RemoteViews(context.getPackageName(), R.layout.widget_grid);
+        card.setOnClickPendingIntent(android.R.id.background, open(context, null));
+        card.setContentDescription(android.R.id.background, words(context, state));
 
-        boolean pill = known && !crowded;
-        views.setViewVisibility(R.id.eq, pill ? View.VISIBLE : View.GONE);
-        // What is left for the curve below or between the other parts.
-        float words = 38 * context.getResources().getConfiguration().fontScale;
-        float top = Math.max(pill ? 48 : 36, round);
-        float room = h - 2 * MARGIN - (square ? top + words + 14 : Math.max(top, words) + 10);
-        boolean curve = known && room >= 24;
-        views.setViewVisibility(R.id.curve, curve ? View.VISIBLE : View.GONE);
-        if (!known) {
-            return views;
+        float edge = Math.min(size.getWidth(), size.getHeight()) * 0.055f;
+        float w = size.getWidth() - 2 * edge;
+        float h = size.getHeight() - 2 * edge;
+        List<Cell> cells = cells(context, state, photos);
+        int columns = columns(cells.size(), w, h);
+        if (cells.size() > 1 && side(cells.size(), columns, w, h) < TAP) {
+            cells.remove(cells.size() - 1);
+            columns = columns(cells.size(), w, h);
         }
-        EqStore store = new EqStore(context);
-        boolean on = store.on(state.address);
-        float[] gains = store.gains(state.address);
-        if (pill) {
-            views.setInt(R.id.eq, "setBackgroundResource",
-                    on ? R.drawable.widget_pill_on : R.drawable.widget_pill_off);
-            views.setColor(R.id.eq, "setTextColor", on ? R.color.widget_card : R.color.widget_text);
-            views.setContentDescription(R.id.eq,
-                    "Equalizer for " + name + (on ? ", on" : ", off"));
-            // With no curve drawn yet, switching on would change nothing you can hear.
-            views.setOnClickPendingIntent(R.id.eq, on || !flat(gains)
-                    ? toggle(context, state.address) : open(context, state.address));
+        if (cells.size() > 1 && side(cells.size(), columns, w, h) < LEAST) {
+            cells = List.of(pair(state, photos));
+            columns = 1;
         }
-        if (curve) {
+        int rows = (cells.size() + columns - 1) / columns;
+        float side = side(cells.size(), columns, w, h);
+        // In a long card the cells move apart, but not so far that they no longer belong together.
+        float cellWidth = Math.min(w / columns, side * 1.4f);
+        float cellHeight = Math.min(h / rows, side * 1.4f);
+        // The home screen keeps the views of the last update and would add these below them.
+        card.removeAllViews(R.id.grid);
+        for (int row = 0; row < rows; row++) {
+            RemoteViews line = new RemoteViews(context.getPackageName(), R.layout.widget_line);
+            for (int i = row * columns; i < Math.min(cells.size(), (row + 1) * columns); i++) {
+                line.addView(R.id.line, cell(context, state, cells.get(i), photos != null,
+                        side, cellWidth, cellHeight));
+            }
+            card.addView(R.id.grid, line);
+        }
+        return card;
+    }
+
+    /** How large a square cell can be. */
+    private static float side(int cells, int columns, float w, float h) {
+        return Math.min(w / columns, h / ((cells + columns - 1) / columns));
+    }
+
+    /** The number of columns that gives the largest cells. */
+    private static int columns(int cells, float w, float h) {
+        int best = 1;
+        for (int columns = 2; columns <= cells; columns++) {
+            if (side(cells, columns, w, h) > side(cells, best, w, h)) {
+                best = columns;
+            }
+        }
+        return best;
+    }
+
+    /** What there is to show. Only levels that were really told get a slice. */
+    private static List<Cell> cells(Context context, State state, IconStore.Photos photos) {
+        List<Cell> cells = new ArrayList<>();
+        LevelStore.Known levels = state.levels;
+        // When the separate levels can't be had now, the pair's one level is better than none.
+        boolean separate = levels.separate && state.shape.left != 0
+                && (levels.buds() || levels.misses == 0 || state.battery < 0);
+        // A picture of both buds that can't be taken apart stays whole.
+        if (separate && (photos == null || photos.parts[BudLevels.LEFT] != null)) {
+            cells.add(part(state, photos, BudLevels.LEFT, state.shape.left));
+            cells.add(part(state, photos, BudLevels.RIGHT, state.shape.right));
+            cells.add(part(state, photos, BudLevels.CASE, R.drawable.part_case));
+        } else {
+            cells.add(pair(state, photos));
+            if (photos != null && (separate || photos.parts[BudLevels.CASE] != null)) {
+                cells.add(part(state, photos, BudLevels.CASE, R.drawable.part_case));
+            }
+        }
+        if (state.address != null) {
+            boolean on = new EqStore(context).on(state.address);
+            cells.add(new Cell(on ? R.drawable.widget_dots_on : R.drawable.widget_dots_off,
+                    null, -1, false, on && !state.connected, true));
+        }
+        return cells;
+    }
+
+    private static Cell part(State state, IconStore.Photos photos, int part, int icon) {
+        boolean told = state.connected && state.levels.now[part];
+        // Before the first answer the buds are connected, only their level isn't known yet.
+        boolean waiting = state.connected && state.levels.answered == 0 && part != BudLevels.CASE;
+        return new Cell(icon, photos == null ? null : photos.parts[part],
+                state.connected ? state.levels.percent[part] : -1,
+                !state.connected, !told && !waiting, false);
+    }
+
+    /** One icon for both buds, with the lower of their levels. */
+    private static Cell pair(State state, IconStore.Photos photos) {
+        int left = state.levels.now[BudLevels.LEFT] ? state.levels.percent[BudLevels.LEFT] : -1;
+        int right = state.levels.now[BudLevels.RIGHT] ? state.levels.percent[BudLevels.RIGHT] : -1;
+        int percent = left < 0 ? right : right < 0 ? left : Math.min(left, right);
+        return new Cell(state.shape.drawable, photos == null ? null : photos.pair,
+                !state.connected ? -1 : percent >= 0 ? percent : state.battery,
+                !state.connected, false, false);
+    }
+
+    private static RemoteViews cell(
+            Context context, State state, Cell cell, boolean photos, float side, float width,
+            float height) {
+        RemoteViews views = new RemoteViews(context.getPackageName(),
+                photos && !cell.equalizer ? R.layout.widget_photo_cell : R.layout.widget_cell);
+        size(views, R.id.cell, width, height);
+        float round = side * 0.92f;
+        size(views, R.id.fill, round, round);
+        if (cell.percent > 0) {
             float unit = context.getResources().getDisplayMetrics().density;
-            views.setImageViewBitmap(R.id.curve, WidgetArt.curve(
-                    Math.round((w - 2 * MARGIN) * unit), Math.round(room * unit), unit, gains, on));
-            views.setContentDescription(R.id.curve, "Change the equalizer");
-            views.setOnClickPendingIntent(R.id.curve, open(context, state.address));
+            views.setImageViewBitmap(R.id.fill,
+                    WidgetArt.slice(Math.round(round * unit), cell.percent));
+        }
+        // The shapes of the whole pair reach closer to their edges than those of one part.
+        float icon = side * (cell.photo != null
+                ? cell.icon == R.drawable.part_case ? 0.56f : 0.64f : cell.equalizer || cell.icon == state.shape.drawable ? 0.4f : 0.46f);
+        size(views, R.id.icon, icon, icon);
+        boolean pair = cell.icon == state.shape.drawable;
+        if (cell.off) {
+            // Not the same picture in another shade: that is hard to tell apart on dark earbuds.
+            views.setInt(R.id.fill, "setBackgroundColor", Color.TRANSPARENT);
+            views.setImageViewBitmap(R.id.icon, cell.photo != null && !WidgetArt.box(cell.photo)
+                    ? WidgetArt.outline(cell.photo, OUTLINE * 0.64f / (icon / side))
+                    : WidgetArt.outline(context, cell.icon, pair ? 0.055f : 0.07f));
+            views.setColorStateList(R.id.icon, "setImageTintList", R.color.widget_off);
+            return views;
+        }
+        if (cell.photo != null) {
+            views.setImageViewBitmap(R.id.icon, cell.photo);
+        } else {
+            views.setImageViewResource(R.id.icon, cell.icon);
+            if (pair) {
+                views.setColorStateList(R.id.icon, "setImageTintList", R.color.widget_text);
+            }
+        }
+        if (cell.faded) {
+            views.setInt(R.id.icon, "setImageAlpha", cell.photo != null ? FADED_PHOTO : FADED);
+            if (photos && !cell.equalizer) {
+                views.setInt(R.id.fill, "setImageAlpha", FADED_FILL);
+            }
+        }
+        if (cell.equalizer) {
+            EqStore store = new EqStore(context);
+            boolean on = store.on(state.address);
+            views.setContentDescription(R.id.cell, "Equalizer, " + (on ? "on" : "off"));
+            // With no curve drawn yet, switching on would change nothing you can hear.
+            views.setOnClickPendingIntent(R.id.cell, on || !flat(store.gains(state.address))
+                    ? toggle(context, state.address) : open(context, state.address));
         }
         return views;
     }
 
-    /** The picture on its light circle, with the battery as a ring around it. */
-    private static void badge(Context context, RemoteViews views, State state, float round) {
-        float unit = context.getResources().getDisplayMetrics().density;
-        views.setViewLayoutWidth(R.id.badge, round, TypedValue.COMPLEX_UNIT_DIP);
-        views.setViewLayoutHeight(R.id.badge, round, TypedValue.COMPLEX_UNIT_DIP);
-        views.setImageViewBitmap(R.id.ring, WidgetArt.ring(Math.round(round * unit), unit,
-                state.connected ? state.battery : -1));
-        IconStore icons = new IconStore(context);
-        Bitmap picture = state.address == null ? null : icons.large(state.address);
-        if (picture == null) {
-            Bitmap shape = state.address == null ? null : icons.bitmap(state.address);
-            picture = WidgetArt.dark(shape != null ? shape : IconStore.render(context, Shape.TIPS));
+    private static void size(RemoteViews views, int id, float width, float height) {
+        views.setViewLayoutWidth(id, width, TypedValue.COMPLEX_UNIT_DIP);
+        views.setViewLayoutHeight(id, height, TypedValue.COMPLEX_UNIT_DIP);
+    }
+
+    /** The same in words, for a screen reader. */
+    private static String words(Context context, State state) {
+        String name = state.address != null && state.name != null
+                ? state.name : context.getString(R.string.app_name);
+        return name + ", " + (!state.allowed ? "tap to set up"
+                : state.address == null ? "no earbuds yet"
+                : !state.connected ? "not connected"
+                : state.levels.buds() ? levels(state.levels)
+                : state.battery >= 0 ? state.battery + "% battery" : "connected");
+    }
+
+    /** Such as "Left 80%, right 75%, case 60% earlier". Leaves out what isn't known. */
+    static String levels(LevelStore.Known known) {
+        String[] names = {"left", "right", "case"};
+        StringBuilder words = new StringBuilder();
+        for (int part = 0; part < 3; part++) {
+            if (known.percent[part] >= 0) {
+                words.append(words.length() == 0 ? "" : ", ").append(names[part]).append(' ')
+                        .append(known.percent[part]).append('%')
+                        .append(!known.now[part] ? " earlier"
+                                : known.charging[part] ? " charging" : "");
+            }
         }
-        views.setImageViewBitmap(R.id.picture, picture);
-        int inset = Math.round(round * 0.13f * unit);
-        views.setViewPadding(R.id.picture, inset, inset, inset, inset);
-        views.setInt(R.id.picture, "setImageAlpha",
-                state.connected || state.address == null ? 255 : 110);
+        if (words.length() > 0) {
+            words.setCharAt(0, Character.toUpperCase(words.charAt(0)));
+        }
+        return words.toString();
     }
 
     private static boolean flat(float[] gains) {
